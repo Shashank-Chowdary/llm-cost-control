@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Model Routing Demo</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#f4f6fb; --surface:#ffffff; --surface2:#f0f2f8; --border:#dde1f0;
+    --text:#1a1d2e; --muted:#6b7280; --accent:#4f5ef7;
+    --small-bg:#ecfdf5;  --small-bd:#6ee7b7;  --small-tx:#065f46;
+    --medium-bg:#fffbeb; --medium-bd:#fcd34d; --medium-tx:#92400e;
+    --large-bg:#fef2f2;  --large-bd:#fca5a5;  --large-tx:#991b1b;
+    --groq-bg:#eff6ff;   --groq-bd:#93c5fd;   --groq-tx:#1d4ed8;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem;}
+  .wrap{max-width:920px;margin:0 auto;}
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;margin-bottom:1.5rem;transition:all .18s;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .home-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,94,247,.2);}
+  .home-btn svg{flex-shrink:0;}
+
+  /* ── Header ── */
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;}
+  .header-left h1{font-size:1.45rem;font-weight:700;letter-spacing:-0.02em;}
+  .header-left p{color:var(--muted);font-size:.87rem;margin-top:4px;line-height:1.5;max-width:560px;}
+  .header-meta{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:20px;font-size:.72rem;border:1px solid;font-weight:500;}
+  .pill.groq{background:var(--groq-bg);border-color:var(--groq-bd);color:var(--groq-tx);}
+  .pill.strategy{background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6;}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  /* ── Mode toggle ── */
+  .mode-toggle{display:flex;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:4px;gap:3px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+  .mode-btn{padding:6px 14px;border-radius:7px;font-size:.78rem;font-weight:600;border:none;cursor:pointer;background:transparent;color:var(--muted);transition:all .18s;white-space:nowrap;}
+  .mode-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(79,94,247,.3);}
+  .mode-btn:not(.active):hover{background:var(--surface2);color:var(--text);}
+
+  /* ── Flow diagram ── */
+  .flow{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.85rem 1.1rem;margin-bottom:1.4rem;gap:3px;overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .fstep{display:flex;flex-direction:column;align-items:center;min-width:82px;gap:3px;}
+  .ficon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;border:1px solid var(--border);background:var(--surface2);}
+  .ficon.groq{background:var(--groq-bg);border-color:var(--groq-bd);}
+  .ficon.small{background:var(--small-bg);border-color:var(--small-bd);}
+  .ficon.medium{background:var(--medium-bg);border-color:var(--medium-bd);}
+  .ficon.large{background:var(--large-bg);border-color:var(--large-bd);}
+  .flabel{font-size:.65rem;color:var(--muted);text-align:center;line-height:1.3;}
+  .farrow{color:#cbd5e1;font-size:.85rem;padding:0 1px;flex-shrink:0;}
+  .fbranch{display:flex;flex-direction:column;gap:4px;}
+  .fbranch-label{font-size:.63rem;color:var(--muted);text-align:center;}
+
+  /* ── Input card ── */
+  .input-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem;margin-bottom:1.4rem;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .input-row{display:flex;gap:8px;}
+  textarea{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:.88rem;font-family:inherit;resize:none;line-height:1.5;}
+  textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,94,247,.1);}
+  textarea::placeholder{color:#9ca3af;}
+  #qi{height:60px;}
+  #qi2{height:72px;}
+  button.run{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:0 18px;font-size:.88rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity .15s;}
+  button.run:hover{opacity:.88;}
+  button.run:disabled{opacity:.4;cursor:default;}
+  .examples{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center;}
+  .examples span{font-size:.72rem;color:var(--muted);}
+  .ex{font-size:.72rem;padding:3px 10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:20px;cursor:pointer;transition:all .15s;}
+  .ex:hover{border-color:var(--accent);color:var(--accent);background:#f0f1ff;}
+
+  /* ── Section cards ── */
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:1rem;overflow:hidden;display:none;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .section.visible{display:block;}
+  .sec-header{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.1rem;border-bottom:1px solid var(--border);background:#fafbff;}
+  .sec-title{font-size:.82rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:7px;}
+  .sec-body{padding:.95rem 1.1rem;}
+  .stepn{width:21px;height:21px;border-radius:50%;font-size:.67rem;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--surface2);border:1.5px solid var(--border);color:var(--muted);flex-shrink:0;}
+  .stepn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .stepn.done{background:#d1fae5;border-color:#6ee7b7;color:#065f46;}
+
+  /* ── Badge ── */
+  .badge{font-size:.68rem;font-weight:700;padding:2px 10px;border-radius:20px;border:1.5px solid;text-transform:uppercase;letter-spacing:.04em;}
+  .badge.small{background:var(--small-bg);border-color:var(--small-bd);color:var(--small-tx);}
+  .badge.medium{background:var(--medium-bg);border-color:var(--medium-bd);color:var(--medium-tx);}
+  .badge.large{background:var(--large-bg);border-color:var(--large-bd);color:var(--large-tx);}
+
+  /* ── Signals ── */
+  .signal{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.8rem;}
+  .signal:not(:last-child){border-bottom:1px solid var(--border);}
+  .sig-label{color:var(--muted);min-width:160px;}
+  .bar-bg{flex:1;background:var(--surface2);border-radius:4px;height:6px;border:1px solid var(--border);}
+  .bar-fill{height:6px;border-radius:4px;transition:width .5s ease;}
+  .sig-val{font-size:.75rem;font-weight:600;min-width:30px;text-align:right;color:var(--text);}
+  .router-meta{display:flex;align-items:center;justify-content:space-between;margin-top:11px;flex-wrap:wrap;gap:7px;}
+  .router-meta-left{font-size:.77rem;color:var(--muted);}
+  .router-meta-left strong{color:var(--text);}
+  .toggle-btn{font-size:.73rem;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:20px;padding:3px 11px;cursor:pointer;font-weight:500;}
+  .toggle-btn:hover{background:#f0f1ff;}
+  .explanation-box{margin-top:11px;background:#f8f9ff;border:1px solid #e0e3ff;border-radius:10px;padding:13px 15px;display:none;}
+  .explanation-box.open{display:block;}
+  .exp-title{font-size:.77rem;font-weight:700;color:var(--accent);margin-bottom:9px;}
+  .exp-signal-item{margin-bottom:9px;padding-bottom:9px;border-bottom:1px solid #e8eaff;}
+  .exp-signal-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+  .exp-sig-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px;}
+  .exp-sig-name{font-size:.77rem;font-weight:600;color:var(--text);}
+  .exp-sig-badge{font-size:.65rem;padding:2px 7px;border-radius:10px;font-weight:600;border:1px solid;}
+  .exp-sig-badge.low{background:var(--small-bg);border-color:var(--small-bd);color:var(--small-tx);}
+  .exp-sig-badge.medium{background:var(--medium-bg);border-color:var(--medium-bd);color:var(--medium-tx);}
+  .exp-sig-badge.high{background:var(--large-bg);border-color:var(--large-bd);color:var(--large-tx);}
+  .exp-sig-desc{font-size:.76rem;color:var(--muted);line-height:1.5;}
+  .exp-verdict{background:#f0f1ff;border:1px solid #c7d0ff;border-radius:8px;padding:9px 12px;margin-top:9px;font-size:.79rem;color:#3730a3;line-height:1.5;}
+
+  /* ── Cost compare (mode A) ── */
+  .cost-compare{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:1rem;}
+  .cost-card{border-radius:10px;padding:.85rem 1rem;border:1.5px solid var(--border);background:var(--surface2);position:relative;}
+  .cost-card.chosen.small{border-color:var(--small-bd);background:var(--small-bg);}
+  .cost-card.chosen.medium{border-color:var(--medium-bd);background:var(--medium-bg);}
+  .cost-card.chosen.large{border-color:var(--large-bd);background:var(--large-bg);}
+  .cc-provider{font-size:.65rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.05em;}
+  .cc-name{font-size:.86rem;font-weight:700;color:var(--text);margin-top:1px;}
+  .cc-use{font-size:.69rem;color:var(--muted);margin-top:3px;line-height:1.3;}
+  .cc-cost{font-size:1.05rem;font-weight:800;margin-top:7px;}
+  .cc-cost.small{color:var(--small-tx);}
+  .cc-cost.medium{color:var(--medium-tx);}
+  .cc-cost.large{color:var(--large-tx);}
+  .cc-chosen-badge{position:absolute;top:7px;right:7px;font-size:.6rem;padding:2px 7px;border-radius:10px;font-weight:700;}
+  .cc-chosen-badge.small{background:#6ee7b7;color:#064e3b;}
+  .cc-chosen-badge.medium{background:#fcd34d;color:#78350f;}
+  .cc-chosen-badge.large{background:#fca5a5;color:#7f1d1d;}
+
+  /* ── Stats ── */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+  .stat{background:var(--surface2);border-radius:8px;padding:.7rem .9rem;text-align:center;border:1px solid var(--border);}
+  .stat-val{font-size:.93rem;font-weight:700;color:var(--text);}
+  .stat-lbl{font-size:.67rem;color:var(--muted);margin-top:2px;}
+  .saving{color:#065f46;}
+
+  /* ── Response ── */
+  .resp-text{font-size:.87rem;line-height:1.8;color:var(--text);white-space:pre-wrap;background:var(--surface2);border-radius:8px;padding:11px 13px;border:1px solid var(--border);}
+  .breakdown{background:var(--surface2);border-radius:8px;padding:.85rem 1rem;margin-top:1rem;border:1px solid var(--border);}
+  .bk-title{font-size:.7rem;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.05em;}
+  .bk-row{display:flex;justify-content:space-between;font-size:.8rem;padding:3px 0;}
+  .bk-row:not(:last-child){border-bottom:1px solid var(--border);}
+  .bk-lbl{color:var(--muted);}
+  .bk-val{font-weight:600;color:var(--text);}
+
+  /* ── Subtask cards (mode B) ── */
+  .decomp-info{background:var(--groq-bg);border:1px solid var(--groq-bd);border-radius:8px;padding:9px 13px;font-size:.8rem;color:var(--groq-tx);margin-bottom:12px;line-height:1.5;}
+  .subtask-grid{display:flex;flex-direction:column;gap:9px;}
+  .subtask-card{border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);overflow:hidden;}
+  .subtask-card.small{border-left:4px solid #6ee7b7;}
+  .subtask-card.medium{border-left:4px solid #fcd34d;}
+  .subtask-card.large{border-left:4px solid #fca5a5;}
+  .stc-header{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);}
+  .stc-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;background:var(--surface2);border:1.5px solid var(--border);color:var(--muted);flex-shrink:0;}
+  .stc-title{font-size:.83rem;font-weight:600;color:var(--text);flex:1;}
+  .stc-meta{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .stc-model{font-size:.68rem;color:var(--muted);}
+  .stc-cost{font-size:.75rem;font-weight:700;}
+  .stc-cost.small{color:var(--small-tx);}
+  .stc-cost.medium{color:var(--medium-tx);}
+  .stc-cost.large{color:var(--large-tx);}
+  .stc-body{padding:8px 12px;}
+  .stc-reason{font-size:.74rem;color:var(--muted);margin-bottom:5px;font-style:italic;}
+  .stc-answer{font-size:.8rem;color:var(--text);line-height:1.65;white-space:pre-wrap;}
+
+  /* ── Cost summary bar (mode B) ── */
+  .cost-summary-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:1rem;}
+  .csb-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem 1rem;text-align:center;}
+  .csb-val{font-size:1rem;font-weight:800;color:var(--text);}
+  .csb-lbl{font-size:.67rem;color:var(--muted);margin-top:2px;}
+  .csb-val.saving{color:#065f46;}
+
+  /* ── Tier distribution ── */
+  .tier-dist{display:flex;gap:7px;margin-bottom:1rem;flex-wrap:wrap;}
+  .td-item{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 11px;font-size:.76rem;}
+  .td-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .td-dot.small{background:#059669;}
+  .td-dot.medium{background:#d97706;}
+  .td-dot.large{background:#dc2626;}
+  .td-label{color:var(--muted);}
+  .td-count{font-weight:700;color:var(--text);}
+
+  /* ── Final answer ── */
+  .final-answer-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:.87rem;line-height:1.8;color:var(--text);white-space:pre-wrap;}
+
+  /* ── Spinner ── */
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-left:5px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ── Mode panels ── */
+  .mode-panel{display:none;}
+  .mode-panel.active{display:block;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/" class="home-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </a>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Model Routing Demo</h1>
+      <p>Llama 3.1 8B on Groq routes queries to the right model tier — showing real cost savings across GPT-4o Mini, Gemini 1.5 Pro, and Claude Opus.</p>
+      <div class="header-meta">
+        <div class="pill groq"><div class="dot"></div>Router: Llama 3.1 8B on Groq (free)</div>
+        <div class="pill strategy" id="strategyPill">Strategy: Classifier Router</div>
+      </div>
+    </div>
+    <!-- Mode toggle top-right -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnModeA" onclick="switchMode('A')">Single Query</button>
+      <button class="mode-btn" id="btnModeB" onclick="switchMode('B')">Subtask Routing</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ MODE A — Single Query -->
+  <div class="mode-panel active" id="panelA">
+
+    <div class="flow">
+      <div class="fstep"><div class="ficon">💬</div><div class="flabel">Your query</div></div>
+      <div class="farrow">→</div>
+      <div class="fstep"><div class="ficon groq">🧠</div><div class="flabel">Llama 8B router</div></div>
+      <div class="farrow">→</div>
+      <div class="fbranch">
+        <div class="fbranch-label">picks one ↓</div>
+        <div style="display:flex;gap:5px;">
+          <div class="fstep"><div class="ficon small">⚡</div><div class="flabel">GPT-4o Mini</div></div>
+          <div class="fstep"><div class="ficon medium">⚙️</div><div class="flabel">Gemini 1.5 Pro</div></div>
+          <div class="fstep"><div class="ficon large">🔬</div><div class="flabel">Claude Opus</div></div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fstep"><div class="ficon">✅</div><div class="flabel">Answer</div></div>
+    </div>
+
+    <div class="input-card">
+      <div class="input-row">
+        <textarea id="qi" placeholder="Ask anything — simple, moderate, or complex..."></textarea>
+        <button class="run" id="runBtnA" onclick="runA()">Route →</button>
+      </div>
+      <div class="examples">
+        <span>Try:</span>
+        <button class="ex" onclick="setqA('What is 15% of 200?')">simple math</button>
+        <button class="ex" onclick="setqA('Is this email spam: Congratulations! You won a free iPhone, click now!!')">classify spam</button>
+        <button class="ex" onclick="setqA('Write a Python function to find the longest common subsequence of two strings')">write code</button>
+        <button class="ex" onclick="setqA('Summarize the key principles of agile software development')">summarize</button>
+        <button class="ex" onclick="setqA('Analyze the long-term geopolitical implications of US semiconductor export controls on AI development competition between USA and China')">deep analysis</button>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="section" id="aRouterSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="aStep1">1</span>Llama 8B routing decision <span style="font-size:.68rem;color:var(--groq-tx);font-weight:400;">(classifier strategy)</span></div>
+        <div id="aTierBadge"></div>
+      </div>
+      <div class="sec-body">
+        <div id="aSignalsList"></div>
+        <div class="router-meta">
+          <div class="router-meta-left" id="aRouterMeta"></div>
+          <button class="toggle-btn" id="aToggleBtn" onclick="toggleExp('a')">View more ▾</button>
+        </div>
+        <div class="explanation-box" id="aExpBox"></div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="section" id="aCostSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="aStep2">2</span>Cost across all three tiers</div>
+      </div>
+      <div class="sec-body">
+        <div class="cost-compare" id="aCostCompare"></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-val" id="aSTier">—</div><div class="stat-lbl">tier chosen</div></div>
+          <div class="stat"><div class="stat-val" id="aSTok">—</div><div class="stat-lbl">total tokens</div></div>
+          <div class="stat"><div class="stat-val" id="aSCost">—</div><div class="stat-lbl">actual cost</div></div>
+          <div class="stat"><div class="stat-val saving" id="aSSave">—</div><div class="stat-lbl">saved vs Opus</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="section" id="aRespSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="aStep3">3</span><span id="aRespLabel">Response</span></div>
+        <div style="font-size:.71rem;color:var(--muted);">answered by chosen tier</div>
+      </div>
+      <div class="sec-body">
+        <div class="resp-text" id="aRespText"></div>
+        <div class="breakdown">
+          <div class="bk-title">Cost breakdown</div>
+          <div class="bk-row"><span class="bk-lbl">Groq router (Llama 8B)</span><span class="bk-val" id="aBRouter">—</span></div>
+          <div class="bk-row"><span class="bk-lbl" id="aBRespLabel">Responder</span><span class="bk-val" id="aBResp">—</span></div>
+          <div class="bk-row"><span class="bk-lbl">Total this query</span><span class="bk-val" id="aBTotal">—</span></div>
+          <div class="bk-row"><span class="bk-lbl">If always Claude Opus</span><span class="bk-val" id="aBOpus">—</span></div>
+          <div class="bk-row"><span class="bk-lbl saving">You saved</span><span class="bk-val saving" id="aBSaved">—</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end panelA -->
+
+  <!-- ═══════════════════════════════════════ MODE B — Subtask Routing -->
+  <div class="mode-panel" id="panelB">
+
+    <div class="flow">
+      <div class="fstep"><div class="ficon">📋</div><div class="flabel">Complex task</div></div>
+      <div class="farrow">→</div>
+      <div class="fstep"><div class="ficon groq">🧠</div><div class="flabel">Llama 8B decomposer</div></div>
+      <div class="farrow">→</div>
+      <div class="fbranch">
+        <div class="fbranch-label">subtasks routed ↓</div>
+        <div style="display:flex;gap:5px;">
+          <div class="fstep"><div class="ficon small">⚡</div><div class="flabel">Small subtasks</div></div>
+          <div class="fstep"><div class="ficon medium">⚙️</div><div class="flabel">Medium subtasks</div></div>
+          <div class="fstep"><div class="ficon large">🔬</div><div class="flabel">Large subtasks</div></div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fstep"><div class="ficon groq">🔗</div><div class="flabel">Aggregator</div></div>
+      <div class="farrow">→</div>
+      <div class="fstep"><div class="ficon">✅</div><div class="flabel">Final answer</div></div>
+    </div>
+
+    <div class="input-card">
+      <div class="input-row">
+        <textarea id="qi2" placeholder="Paste a task with REAL DATA inline — e.g. actual emails, numbers, code. Subtask routing wins when bulk simple work (classify/extract) mixes with deep analysis."></textarea>
+        <button class="run" id="runBtnB" onclick="runB()">Decompose →</button>
+      </div>
+      <div class="examples">
+        <span>Try:</span>
+        <button class="ex" onclick="setqB(EXAMPLES[0])">⭐ complaint emails (subtask wins)</button>
+        <button class="ex" onclick="setqB(EXAMPLES[1])">sales data analysis</button>
+        <button class="ex" onclick="setqB(EXAMPLES[2])">code review</button>
+        <button class="ex" onclick="setqB(EXAMPLES[3])">IT support tickets</button>
+      </div>
+    </div>
+
+    <!-- Step 1: Decomposition -->
+    <div class="section" id="bDecompSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="bStep1">1</span>Task decomposition <span style="font-size:.68rem;color:var(--groq-tx);font-weight:400;">(Llama 8B on Groq)</span></div>
+        <div id="bSubtaskCount" style="font-size:.75rem;color:var(--muted);"></div>
+      </div>
+      <div class="sec-body">
+        <div class="decomp-info" id="bDecompInfo"></div>
+        <div class="tier-dist" id="bTierDist"></div>
+        <div class="subtask-grid" id="bSubtaskGrid"></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Cost summary -->
+    <div class="section" id="bCostSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="bStep2">2</span>Cost savings — subtask routing vs always-Opus</div>
+      </div>
+      <div class="sec-body">
+        <div class="cost-summary-bar">
+          <div class="csb-card"><div class="csb-val" id="bCDecomp">—</div><div class="csb-lbl">decomposer cost</div></div>
+          <div class="csb-card"><div class="csb-val" id="bCSubtasks">—</div><div class="csb-lbl">subtasks cost</div></div>
+          <div class="csb-card"><div class="csb-val" id="bCTotal">—</div><div class="csb-lbl">total actual</div></div>
+          <div class="csb-card"><div class="csb-val saving" id="bCSaving">—</div><div class="csb-lbl">saved vs all-Opus</div></div>
+        </div>
+        <div class="breakdown">
+          <div class="bk-title">Per-subtask cost</div>
+          <div id="bPerSubtaskCost"></div>
+          <div class="bk-row" style="margin-top:6px;padding-top:6px;border-top:1.5px solid var(--border);">
+            <span class="bk-lbl">Aggregator (combine results)</span>
+            <span class="bk-val" id="bAggCost">—</span>
+          </div>
+          <div class="bk-row">
+            <span class="bk-lbl">If entire task sent to Claude Opus</span>
+            <span class="bk-val" id="bAllOpus">—</span>
+          </div>
+          <div class="bk-row">
+            <span class="bk-lbl saving">Total saved</span>
+            <span class="bk-val saving" id="bTotalSaved">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Final answer -->
+    <div class="section" id="bAnswerSection">
+      <div class="sec-header">
+        <div class="sec-title"><span class="stepn" id="bStep3">3</span>Final aggregated answer <span style="font-size:.68rem;color:var(--muted);font-weight:400;" id="bAggLabel"></span></div>
+      </div>
+      <div class="sec-body">
+        <div class="final-answer-box" id="bFinalAnswer"></div>
+      </div>
+    </div>
+
+  </div><!-- end panelB -->
+
+</div><!-- end wrap -->
+
+<script>
+
+/* ── Subtask example data (stored as JS vars to avoid quote escaping in onclick) ── */
+const EXAMPLES = [
+
+`Here are 6 customer complaint emails. For each one, classify the complaint type as exactly one of: billing / technical / service. Then for the billing complaints only, write a detailed resolution response. Finally write a 2-sentence executive summary of the complaint patterns.
+
+EMAIL 1 - From: raj@example.com
+Subject: Wrong charge on my account
+Body: I was charged $149 this month but my plan is $49. I never upgraded. Please fix this immediately and refund the difference.
+
+EMAIL 2 - From: priya@example.com
+Subject: App keeps crashing
+Body: Your mobile app crashes every time I try to open the dashboard. I have iPhone 14, iOS 17. This has been happening for 3 days and I cannot access my account at all.
+
+EMAIL 3 - From: alex@example.com
+Subject: Double billed this month
+Body: I see two charges of $49 each on my credit card for October. I only have one account. One of these needs to be refunded.
+
+EMAIL 4 - From: sara@example.com
+Subject: Support takes too long
+Body: I submitted a ticket 5 days ago and nobody has responded. This is unacceptable for a paid service. Your competitors respond within hours.
+
+EMAIL 5 - From: mike@example.com
+Subject: Login not working after password reset
+Body: I reset my password yesterday but still cannot log in. The reset link worked but the new password is rejected every time I try.
+
+EMAIL 6 - From: ling@example.com
+Subject: Charged after cancellation
+Body: I cancelled my subscription on October 3rd and have the confirmation email. I was still charged on October 5th. I want a full refund and written confirmation this won't happen again.`,
+
+`Here is our Q3 monthly sales data by product. Do 4 things: (1) Extract and rank the top 3 products by total Q3 revenue. (2) Identify the overall revenue trend across July-August-September in one sentence. (3) Explain specifically why September looks different from July and August based on the data. (4) Recommend a concrete Q4 strategy based on what you see.
+
+PRODUCT SALES DATA (revenue in USD):
+
+Product         | July    | August  | September
+----------------|---------|---------|----------
+CloudStorage Pro| 42,000  | 45,500  | 28,000
+API Gateway     | 38,000  | 41,000  | 25,500
+DataSync Basic  | 12,000  | 11,500  | 10,000
+ML Pipeline     | 67,000  | 72,000  | 41,000
+Support Add-on  |  8,500  |  9,000  |  8,200
+Analytics Suite | 55,000  | 58,500  | 35,000
+DevOps Toolkit  | 19,000  | 21,000  | 14,500
+
+NOTES: September had a 3-day platform outage (Sept 12-14). New competitor launched Sept 1. Sales team at conference Sept 18-22.`,
+
+`Here is a Python Flask REST API for user authentication. Do 4 things: (1) List any bugs you find with line references. (2) Explain in plain English what this code does. (3) Suggest 3 specific performance improvements. (4) Write a pytest unit test for the /login endpoint.
+
+from flask import Flask, request, jsonify
+import sqlite3, hashlib
+
+app = Flask(__name__)
+
+def get_db():
+    return sqlite3.connect('users.db')
+
+@app.route('/login', methods=['POST'])
+def login():
+    username = request.json['username']
+    password = request.json['password']
+    hashed = hashlib.md5(password.encode()).hexdigest()
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute(f"SELECT * FROM users WHERE username='{username}' AND password='{hashed}'")
+    user = cursor.fetchone()
+    db.close()
+    if user:
+        return jsonify({'status': 'success', 'user_id': user[0]})
+    return jsonify({'status': 'failed'}), 401
+
+@app.route('/register', methods=['POST'])
+def register():
+    username = request.json['username']
+    password = request.json['password']
+    hashed = hashlib.md5(password.encode()).hexdigest()
+    db = get_db()
+    cursor = db.cursor()
+    cursor.execute(f"INSERT INTO users VALUES ('{username}', '{hashed}')")
+    db.commit()
+    db.close()
+    return jsonify({'status': 'registered'})`,
+
+`Here are 8 IT support tickets. For each one: (1) classify urgency as critical/high/medium/low based on business impact. (2) Assign to the right team: infrastructure / security / helpdesk / database. Then for the critical and high urgency tickets only, write a detailed first-response message to send to the user. Finally, identify if there are any tickets that look related to each other.
+
+TICKET 001 | User: ceo@company.com
+Cannot access email since 8am. Board meeting at 2pm today. Tried restarting, no change.
+
+TICKET 002 | User: dev-team@company.com
+Production database showing 95% disk usage. App still running but writes are slow.
+
+TICKET 003 | User: hr@company.com
+Need new user accounts created for 3 new joiners starting Monday.
+
+TICKET 004 | User: finance@company.com
+Suspicious login alert from IP 185.220.101.x at 3am. Not us. Multiple failed attempts then success.
+
+TICKET 005 | User: sales@company.com
+Laptop running slow, takes 5 min to boot. Not urgent, just annoying.
+
+TICKET 006 | User: ops@company.com
+AWS costs spiked 340% overnight. $12,000 charged vs normal $3,500. No planned changes.
+
+TICKET 007 | User: dev2@company.com
+Getting SSL certificate expiry warning for api.company.com. Says expires in 6 days.
+
+TICKET 008 | User: marketing@company.com
+Need PowerPoint template updated with new brand colors. No rush.`
+
+];
+
+/* ── Mode switch ── */
+function switchMode(m){
+  document.getElementById('panelA').classList.toggle('active', m==='A');
+  document.getElementById('panelB').classList.toggle('active', m==='B');
+  document.getElementById('btnModeA').classList.toggle('active', m==='A');
+  document.getElementById('btnModeB').classList.toggle('active', m==='B');
+  document.getElementById('strategyPill').textContent =
+    m==='A' ? 'Strategy: Classifier Router' : 'Strategy: Hierarchical Subtask Routing';
+}
+
+/* ── Helpers ── */
+function setqA(t){document.getElementById('qi').value=t;}
+function setqB(t){document.getElementById('qi2').value=t;}
+function barColor(v){return v<35?'#059669':v<65?'#d97706':'#dc2626';}
+function levelLabel(v){return v<35?'low':v<65?'medium':'high';}
+
+/* ── Explanation toggle (mode A) ── */
+function toggleExp(prefix){
+  const box=document.getElementById(prefix+'ExpBox');
+  const btn=document.getElementById(prefix+'ToggleBtn');
+  const open=box.classList.toggle('open');
+  btn.textContent=open?'View less ▴':'View more ▾';
+}
+
+function buildExplanation(d){
+  const descs={
+    'Query length':          {low:'Short query — quick lookup or simple fact.',medium:'Moderate length — some context provided.',high:'Long query — significant context or multi-part ask.'},
+    'Linguistic complexity': {low:'Simple vocabulary — direct question or command.',medium:'Some analytical terms used.',high:'Complex or abstract vocabulary — analytical language detected.'},
+    'Domain sensitivity':    {low:'General-purpose domain — no specialist expertise needed.',medium:'Some domain specificity present.',high:'Sensitive expert domain (legal/medical/financial/geopolitical) — accuracy critical.'},
+    'Task depth required':   {low:'Shallow — lookup, extraction, or classification.',medium:'Moderate — explanation or code generation needed.',high:'Deep reasoning — strategy, multi-step analysis, or expert judgment.'},
+    'Code / technical':      {low:'No code or technical content.',medium:'Technical content or code generation involved.',high:'Complex code, algorithm, or system design.'},
+  };
+  const verdicts={
+    small:'All signals are low — a lightweight model handles this accurately at a fraction of the cost.',
+    medium:'Mixed signals — some complexity but not enough for a frontier model. Gemini 1.5 Pro balances quality and cost.',
+    large:'High complexity across multiple signals — needs the strongest reasoning. Claude Opus is the right choice despite higher cost.',
+  };
+  const items=d.signals.map(s=>{
+    const lv=levelLabel(s.score);
+    const desc=(descs[s.label]||{})[lv]||'';
+    return `<div class="exp-signal-item">
+      <div class="exp-sig-header"><span class="exp-sig-name">${s.label}</span><span class="exp-sig-badge ${lv}">${lv} (${s.score}%)</span></div>
+      <div class="exp-sig-desc">${desc}</div>
+    </div>`;
+  }).join('');
+  return `<div class="exp-title">📊 Why each signal scored this way</div>${items}
+    <div class="exp-verdict"><strong>Verdict:</strong> ${verdicts[d.tier]||''}<br>
+    <em style="font-size:.74rem;opacity:.8;">Router confidence: ${d.confidence}%</em></div>`;
+}
+
+/* ══════════════════════════════════ MODE A — run ══ */
+async function runA(){
+  const q=document.getElementById('qi').value.trim(); if(!q)return;
+  const btn=document.getElementById('runBtnA');
+  btn.disabled=true; btn.innerHTML='Routing <span class="spin"></span>';
+  ['aRouterSection','aCostSection','aRespSection'].forEach(id=>document.getElementById(id).classList.remove('visible'));
+  document.getElementById('aExpBox').classList.remove('open');
+  document.getElementById('aToggleBtn').textContent='View more ▾';
+  ['aStep1','aStep2','aStep3'].forEach((id,i)=>document.getElementById(id).className='stepn'+(i===0?' active':''));
+
+  try{
+    const res=await fetch('/api/routing/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q})});
+    const d=await res.json(); if(d.error)throw new Error(d.error);
+
+    document.getElementById('aRouterSection').classList.add('visible');
+    document.getElementById('aStep1').className='stepn done';
+    document.getElementById('aTierBadge').innerHTML=`<span class="badge ${d.tier}">${d.tier} model</span>`;
+    document.getElementById('aSignalsList').innerHTML=d.signals.map(s=>`
+      <div class="signal"><span class="sig-label">${s.label}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${s.score}%;background:${barColor(s.score)};"></div></div>
+      <span class="sig-val">${s.score}%</span></div>`).join('');
+    document.getElementById('aRouterMeta').innerHTML=`<strong>Router says:</strong> ${d.reason} &nbsp;·&nbsp; Confidence: <strong>${d.confidence}%</strong> &nbsp;·&nbsp; Router tokens used: <strong>${d.tokens.router_input+d.tokens.router_output}</strong>`;
+    document.getElementById('aExpBox').innerHTML=buildExplanation(d);
+
+    document.getElementById('aCostSection').classList.add('visible');
+    document.getElementById('aStep2').className='stepn done';
+    document.getElementById('aCostCompare').innerHTML=d.all_tiers.map(t=>`
+      <div class="cost-card${t.chosen?' chosen':''} ${t.tier}">
+        <div class="cc-provider">${t.provider}</div><div class="cc-name">${t.name}</div>
+        <div class="cc-use">${t.typical_use||''}</div>
+        <div class="cc-cost ${t.tier}">$${t.cost_usd.toFixed(5)}</div>
+        ${t.chosen?`<span class="cc-chosen-badge ${t.tier}">✓ chosen</span>`:''}
+      </div>`).join('');
+    document.getElementById('aSTier').textContent=d.tier;
+    document.getElementById('aSTok').textContent=d.tokens.total.toLocaleString();
+    document.getElementById('aSCost').textContent='$'+d.cost.actual_usd.toFixed(5);
+    document.getElementById('aSSave').textContent=d.tier==='large'?'—':d.cost.saving_pct+'%';
+
+    document.getElementById('aRespSection').classList.add('visible');
+    document.getElementById('aStep3').className='stepn done';
+    document.getElementById('aRespLabel').textContent=`${d.model_name} response`;
+    document.getElementById('aRespText').textContent=d.answer;
+    document.getElementById('aBRouter').textContent='$'+d.cost.router_usd.toFixed(6)+' (Groq free)';
+    document.getElementById('aBRespLabel').textContent=d.model_name+' ('+d.model_provider+')';
+    document.getElementById('aBResp').textContent='$'+d.cost.responder_usd.toFixed(6);
+    document.getElementById('aBTotal').textContent='$'+d.cost.actual_usd.toFixed(6);
+    document.getElementById('aBOpus').textContent='$'+d.cost.large_usd.toFixed(6)+' (real single Opus call)';
+    document.getElementById('aBSaved').textContent=d.tier==='large'?'$0.00 (already on Opus)':
+      '$'+(d.cost.large_usd-d.cost.actual_usd).toFixed(6)+' ('+d.cost.saving_pct+'%)';
+  }catch(e){alert('Error: '+e.message);}
+  btn.disabled=false; btn.innerHTML='Route →';
+}
+
+/* ══════════════════════════════════ MODE B — run ══ */
+async function runB(){
+  const task=document.getElementById('qi2').value.trim(); if(!task)return;
+  const btn=document.getElementById('runBtnB');
+  btn.disabled=true; btn.innerHTML='Analyzing <span class="spin"></span>';
+  ['bDecompSection','bCostSection','bAnswerSection'].forEach(id=>document.getElementById(id).classList.remove('visible'));
+  ['bStep1','bStep2','bStep3'].forEach((id,i)=>document.getElementById(id).className='stepn'+(i===0?' active':''));
+
+  try{
+    const res=await fetch('/api/routing/route-subtasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task})});
+    const d=await res.json(); if(d.error)throw new Error(d.error);
+    const cs=d.cost_summary;
+
+    /* ── Case A: No decomposition needed ── */
+    if(!d.needs_decomposition){
+      document.getElementById('bDecompSection').classList.add('visible');
+      document.getElementById('bStep1').className='stepn done';
+      document.getElementById('bSubtaskCount').textContent='no decomposition';
+      document.getElementById('bDecompInfo').innerHTML=
+        `<strong>⚡ Single-call routing applied:</strong> ${d.no_decomp_reason}<br>
+         <span style="font-size:.76rem;opacity:.8;margin-top:3px;display:inline-block;">
+           Subtask routing would add overhead without savings here — routed directly to <strong>${d.single_call_model}</strong> (${d.suggested_tier} tier).
+         </span>`;
+      document.getElementById('bTierDist').innerHTML=
+        `<div class="td-item"><div class="td-dot ${d.suggested_tier}"></div>
+         <span class="td-label">direct route</span>
+         <span class="td-count">${d.single_call_model}</span></div>`;
+      document.getElementById('bSubtaskGrid').innerHTML='';
+
+      document.getElementById('bCostSection').classList.add('visible');
+      document.getElementById('bStep2').className='stepn done';
+      document.getElementById('bCDecomp').textContent='$'+cs.decomposer_usd.toFixed(6);
+      document.getElementById('bCSubtasks').textContent='$0 (skipped)';
+      document.getElementById('bCTotal').textContent='$'+cs.total_actual_usd.toFixed(6);
+      document.getElementById('bCSaving').textContent=cs.saving_pct+'% saved';
+      document.getElementById('bPerSubtaskCost').innerHTML=
+        `<div class="bk-row"><span class="bk-lbl">Single call (${d.single_call_model})</span>
+         <span class="bk-val">$${cs.single_call_usd.toFixed(6)}</span></div>`;
+      document.getElementById('bAggCost').textContent='$0 (no aggregation needed)';
+      document.getElementById('bAllOpus').textContent='$'+cs.opus_single_usd.toFixed(6);
+      document.getElementById('bTotalSaved').textContent='$'+cs.saving_usd.toFixed(6)+' ('+cs.saving_pct+'%)';
+
+      document.getElementById('bAnswerSection').classList.add('visible');
+      document.getElementById('bStep3').className='stepn done';
+      document.getElementById('bAggLabel').textContent='(direct — '+d.single_call_model+')';
+      document.getElementById('bFinalAnswer').textContent=d.single_call_answer;
+
+      btn.disabled=false; btn.innerHTML='Decompose →';
+      return;
+    }
+
+    /* ── Case B: Full subtask decomposition ── */
+    document.getElementById('bDecompSection').classList.add('visible');
+    document.getElementById('bStep1').className='stepn done';
+    document.getElementById('bSubtaskCount').textContent=`${d.subtasks.length} subtasks`;
+    document.getElementById('bDecompInfo').innerHTML=
+      `<strong>Why decomposed:</strong> ${d.decomposition_reason}`;
+
+    const tierCounts={small:0,medium:0,large:0};
+    d.subtasks.forEach(s=>tierCounts[s.tier]=(tierCounts[s.tier]||0)+1);
+    document.getElementById('bTierDist').innerHTML=
+      Object.entries(tierCounts).filter(([,c])=>c>0).map(([t,c])=>
+        `<div class="td-item"><div class="td-dot ${t}"></div><span class="td-label">${t}</span><span class="td-count">${c} subtask${c>1?'s':''}</span></div>`
+      ).join('');
+
+    document.getElementById('bSubtaskGrid').innerHTML=d.subtasks.map(s=>`
+      <div class="subtask-card ${s.tier}">
+        <div class="stc-header">
+          <div class="stc-num">${s.id}</div>
+          <div class="stc-title">${s.title}</div>
+          <div class="stc-meta">
+            <span class="stc-model">${s.model_name}</span>
+            <span class="badge ${s.tier}">${s.tier}</span>
+            <span class="stc-cost ${s.tier}">$${s.cost.actual_usd.toFixed(5)}</span>
+          </div>
+        </div>
+        <div class="stc-body">
+          <div class="stc-reason">Router reason: ${s.reason}</div>
+          <div class="stc-answer">${s.answer}</div>
+        </div>
+      </div>`).join('');
+
+    document.getElementById('bCostSection').classList.add('visible');
+    document.getElementById('bStep2').className='stepn done';
+    document.getElementById('bCDecomp').textContent='$'+cs.decomposer_usd.toFixed(6);
+    document.getElementById('bCSubtasks').textContent='$'+cs.subtasks_usd.toFixed(6);
+    document.getElementById('bCTotal').textContent='$'+cs.total_actual_usd.toFixed(6);
+    document.getElementById('bCSaving').textContent=cs.saving_pct+'% saved';
+    document.getElementById('bPerSubtaskCost').innerHTML=d.subtasks.map(s=>`
+      <div class="bk-row">
+        <span class="bk-lbl">${s.id}. ${s.title} <span style="font-size:.68rem;">(${s.tier} — ${s.model_name})</span></span>
+        <span class="bk-val">$${s.cost.actual_usd.toFixed(6)}</span>
+      </div>`).join('');
+    document.getElementById('bAggCost').textContent='$'+d.aggregator.cost_usd.toFixed(6)+' ('+d.aggregator.model_name+')';
+    document.getElementById('bAllOpus').textContent='$'+cs.opus_single_usd.toFixed(6)+' (single Opus call)';
+    document.getElementById('bTotalSaved').textContent='$'+cs.saving_usd.toFixed(6)+' ('+cs.saving_pct+'%)';
+
+    document.getElementById('bAnswerSection').classList.add('visible');
+    document.getElementById('bStep3').className='stepn done';
+    document.getElementById('bAggLabel').textContent='(aggregated by '+d.aggregator.model_name+')';
+    document.getElementById('bFinalAnswer').textContent=d.aggregator.answer;
+
+  }catch(e){alert('Error: '+e.message);}
+  btn.disabled=false; btn.innerHTML='Decompose →';
+}
+
+document.getElementById('qi').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();runA();}});
+document.getElementById('qi2').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();runB();}});
+</script>
+</body>
+</html>

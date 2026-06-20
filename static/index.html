@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LLM Cost Control Strategies</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#f2f5fb; --surface:#ffffff; --surface2:#eef1f8;
+    --border:#dde2f0; --text:#1a1d2e; --muted:#6b7280; --accent:#4f5ef7;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:3rem 1.5rem;}
+  .wrap{max-width:960px;margin:0 auto;}
+
+  .header{text-align:center;margin-bottom:2.5rem;}
+  .eyebrow{font-size:.73rem;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:12px;}
+  .header h1{font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--text);}
+  .header h1 span{color:var(--accent);}
+  .header p{color:var(--muted);font-size:.92rem;line-height:1.7;margin-top:12px;max-width:540px;margin-left:auto;margin-right:auto;}
+  .header-meta{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.73rem;font-weight:500;border:1px solid var(--border);background:var(--surface);}
+
+  .banner{background:linear-gradient(135deg,#3b4ef0 0%,#6d28d9 100%);border-radius:14px;padding:1.4rem 1.8rem;margin-bottom:2.5rem;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;}
+  .banner-text h2{font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:4px;}
+  .banner-text p{font-size:.83rem;color:rgba(255,255,255,.75);line-height:1.5;max-width:480px;}
+  .banner-stats{display:flex;gap:1.5rem;flex-shrink:0;}
+  .bstat{text-align:center;}
+  .bstat-val{font-size:1.5rem;font-weight:800;color:#fff;line-height:1;}
+  .bstat-lbl{font-size:.65rem;color:rgba(255,255,255,.65);margin-top:3px;white-space:nowrap;}
+
+  .section-label{font-size:.71rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.9rem;padding-left:2px;}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem;}
+
+  .card{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:1.3rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;text-decoration:none;color:inherit;display:block;}
+  .card.clickable:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(79,94,247,.12);border-color:var(--accent);}
+  .card.disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+  .card-arrow{position:absolute;bottom:14px;right:14px;font-size:.9rem;color:var(--accent);opacity:0;transform:translateX(-4px);transition:all .2s;}
+  .card.clickable:hover .card-arrow{opacity:1;transform:translateX(0);}
+  .card-badge{position:absolute;top:12px;right:12px;font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em;}
+  .badge-live{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;}
+  .badge-soon{background:#f3f4f6;color:#9ca3af;border:1px solid #e5e7eb;}
+  .card-num{font-size:.67rem;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-bottom:10px;}
+  .card-icon{font-size:1.5rem;margin-bottom:10px;display:block;}
+  .card-title{font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:5px;line-height:1.25;}
+  .card-desc{font-size:.77rem;color:var(--muted);line-height:1.55;}
+  .card-saving{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:.7rem;font-weight:600;padding:2px 9px;border-radius:20px;border:1px solid;}
+
+  .c1{--cc:#1d4ed8;--cc-bg:#eff6ff;--cc-bd:#93c5fd;}
+  .c2{--cc:#6d28d9;--cc-bg:#f5f3ff;--cc-bd:#c4b5fd;}
+  .c3{--cc:#0d9488;--cc-bg:#f0fdfa;--cc-bd:#5eead4;}
+  .c4{--cc:#b45309;--cc-bg:#fffbeb;--cc-bd:#fcd34d;}
+  .c5{--cc:#be185d;--cc-bg:#fdf2f8;--cc-bd:#f9a8d4;}
+  .c6{--cc:#059669;--cc-bg:#ecfdf5;--cc-bd:#6ee7b7;}
+  .card-saving{background:var(--cc-bg);border-color:var(--cc-bd);color:var(--cc);}
+
+  .how{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.4rem;margin-bottom:1.5rem;}
+  .how h3{font-size:.87rem;font-weight:700;margin-bottom:.9rem;}
+  .how-row{display:flex;align-items:flex-start;gap:12px;padding:7px 0;}
+  .how-row:not(:last-child){border-bottom:1px solid var(--border);}
+  .how-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+  .how-content h4{font-size:.81rem;font-weight:600;margin-bottom:2px;}
+  .how-content p{font-size:.77rem;color:var(--muted);line-height:1.5;}
+
+  .footer{text-align:center;font-size:.73rem;color:var(--muted);margin-top:1.5rem;padding-top:1.2rem;border-top:1px solid var(--border);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">LLM Cost Optimisation</div>
+    <h1>6 Proven Strategies to<br><span>Control Token Costs</span></h1>
+  </div>
+
+  <div class="section-label">Strategies — click live demos to open</div>
+
+  <div class="grid">
+
+    <a href="/static/routing.html" class="card c1 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">01</div>
+      <div class="card-icon">🔀</div>
+      <div class="card-title">Model Routing</div>
+      <div class="card-desc">Route each query to the cheapest model that can handle it. Single-query routing + hierarchical subtask routing.</div>
+      <div class="card-saving">↓ 50–80% savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+    <a href="/static/compression.html" class="card c2 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">02</div>
+      <div class="card-icon">🗜️</div>
+      <div class="card-title">Prompt Compression</div>
+      <div class="card-desc">Trim system prompts, extract relevant context from documents, summarise old conversation turns.</div>
+      <div class="card-saving">↓ 20–60% savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+    <a href="/static/caching.html" class="card c3 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">03</div>
+      <div class="card-icon">⚡</div>
+      <div class="card-title">Caching</div>
+      <div class="card-desc">Exact match, semantic similarity, and prefix caching — three ways to avoid paying twice for the same answer.</div>
+      <div class="card-saving">↓ 30–60% savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+    <a href="/static/conversation.html" class="card c4 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">04</div>
+      <div class="card-icon">📋</div>
+      <div class="card-title">Conversation Summarisation</div>
+      <div class="card-desc">Live chat where old turns auto-compress. Watch token cost grow turn by turn then reset after summarisation.</div>
+      <div class="card-saving">↓ 40–70% savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+    <a href="/static/rag.html" class="card c5 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">05</div>
+      <div class="card-icon">🔍</div>
+      <div class="card-title">Retrieval-Augmented Generation</div>
+      <div class="card-desc">Chunk, embed, store, retrieve. Send only the 3 most relevant paragraphs instead of the full document.</div>
+      <div class="card-saving">↓ 60–80% savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+    <a href="/static/budget.html" class="card c6 clickable">
+      <div class="card-badge badge-live">✓ Live</div>
+      <div class="card-num">06</div>
+      <div class="card-icon">🎯</div>
+      <div class="card-title">Agentic Budget Limits</div>
+      <div class="card-desc">Watch an agent run freely vs with a token budget. See how budget-aware agents finish in fewer steps at lower cost.</div>
+      <div class="card-saving">↓ variable savings</div>
+      <div class="card-arrow">→</div>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    LLM Cost Optimisation
+  </div>
+
+</div>
+</body>
+</html>

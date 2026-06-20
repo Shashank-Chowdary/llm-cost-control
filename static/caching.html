@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Caching Demo</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#f2f5fb; --surface:#fff; --surface2:#eef1f8; --border:#dde2f0;
+    --text:#1a1d2e; --muted:#6b7280; --accent:#4f5ef7;
+    --green:#059669; --green-bg:#ecfdf5; --green-bd:#6ee7b7;
+    --red:#dc2626;   --red-bg:#fef2f2;   --red-bd:#fca5a5;
+    --amber:#d97706; --amber-bg:#fffbeb; --amber-bd:#fcd34d;
+    --t1:#0d9488; --t1-bg:#f0fdfa; --t1-bd:#5eead4;
+    --t2:#6d28d9; --t2-bg:#f5f3ff; --t2-bd:#c4b5fd;
+    --t3:#b45309; --t3-bg:#fffbeb; --t3-bd:#fcd34d;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem;}
+  .wrap{max-width:960px;margin:0 auto;}
+
+  /* Home button */
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;margin-bottom:1.5rem;transition:all .18s;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .home-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,94,247,.2);}
+  .home-btn svg{flex-shrink:0;}
+
+  /* Header */
+  .header{margin-bottom:1.75rem;}
+  .header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;}
+  .header p{color:var(--muted);font-size:.88rem;margin-top:5px;line-height:1.6;max-width:620px;}
+  .header-pills{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .hpill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:20px;font-size:.72rem;border:1px solid;font-weight:500;}
+  .hpill.t1{background:var(--t1-bg);border-color:var(--t1-bd);color:var(--t1);}
+  .hpill.t2{background:var(--t2-bg);border-color:var(--t2-bd);color:var(--t2);}
+  .hpill.t3{background:var(--t3-bg);border-color:var(--t3-bd);color:var(--t3);}
+
+  /* Tabs */
+  .tabs{display:flex;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .tab{flex:1;padding:9px 0;border-radius:8px;border:none;font-size:.82rem;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .18s;text-align:center;}
+  .tab.active.t1{background:var(--t1-bg);color:var(--t1);border:1px solid var(--t1-bd);}
+  .tab.active.t2{background:var(--t2-bg);color:var(--t2);border:1px solid var(--t2-bd);}
+  .tab.active.t3{background:var(--t3-bg);color:var(--t3);border:1px solid var(--t3-bd);}
+  .tab:not(.active):hover{background:var(--surface2);color:var(--text);}
+
+  /* Panels */
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+
+  /* Forms */
+  textarea,input[type=text],input[type=number],select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:.87rem;font-family:inherit;transition:border-color .15s;}
+  textarea{resize:vertical;line-height:1.6;}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,94,247,.08);}
+  textarea::placeholder,input::placeholder{color:#9ca3af;}
+  label{font-size:.79rem;color:var(--muted);display:block;margin-bottom:4px;font-weight:500;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;}
+  .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:10px;}
+
+  /* Buttons */
+  .btn{border:none;border-radius:8px;padding:9px 20px;font-size:.87rem;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .btn:disabled{opacity:.4;cursor:default;}
+  .btn.t1{background:#0d9488;color:#fff;}
+  .btn.t2{background:#6d28d9;color:#fff;}
+  .btn.t3{background:#b45309;color:#fff;}
+  .btn:hover:not(:disabled){opacity:.88;}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:.78rem;padding:5px 12px;border-radius:8px;cursor:pointer;}
+  .btn-ghost:hover{border-color:var(--red);color:var(--red);}
+  .ex-btn{font-size:.72rem;padding:3px 10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:20px;cursor:pointer;margin:2px;}
+  .ex-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* How it works */
+  .how-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem;font-size:.82rem;color:var(--muted);line-height:1.7;}
+  .how-box strong{color:var(--text);}
+  .flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:.77rem;}
+  .fbox{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px 9px;color:var(--text);font-weight:500;}
+  .farr{color:var(--muted);}
+
+  /* Result */
+  .result{display:none;margin-top:1rem;}
+  .result.visible{display:block;}
+
+  /* Cache status banner */
+  .status-banner{display:flex;align-items:center;gap:12px;padding:1rem 1.2rem;border-radius:10px;margin-bottom:1rem;border:1.5px solid;}
+  .status-banner.hit{background:var(--green-bg);border-color:var(--green-bd);}
+  .status-banner.miss{background:var(--red-bg);border-color:var(--red-bd);}
+  .status-icon{font-size:1.6rem;flex-shrink:0;}
+  .status-title{font-size:1rem;font-weight:700;}
+  .status-title.hit{color:var(--green);}
+  .status-title.miss{color:var(--red);}
+  .status-sub{font-size:.8rem;color:var(--muted);margin-top:2px;}
+
+  /* Metrics */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;}
+  .metric{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem 1rem;text-align:center;}
+  .metric-val{font-size:1rem;font-weight:800;color:var(--text);}
+  .metric-val.good{color:var(--green);}
+  .metric-val.bad{color:var(--red);}
+  .metric-lbl{font-size:.67rem;color:var(--muted);margin-top:2px;}
+
+  /* Answer box */
+  .answer-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:11px 13px;font-size:.87rem;line-height:1.8;white-space:pre-wrap;color:var(--text);}
+
+  /* Cache entries list */
+  .entry-list{display:flex;flex-direction:column;gap:6px;margin-top:.5rem;}
+  .entry-item{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:.8rem;}
+  .entry-query{color:var(--text);font-weight:500;flex:1;margin-right:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .entry-meta{display:flex;gap:10px;flex-shrink:0;color:var(--muted);font-size:.75rem;}
+  .entry-hits{color:var(--green);font-weight:600;}
+
+  /* Similarity bar */
+  .sim-row{display:flex;align-items:center;gap:10px;margin-bottom:.75rem;}
+  .sim-label{font-size:.8rem;color:var(--muted);min-width:120px;}
+  .sim-bar-bg{flex:1;background:var(--surface2);border-radius:4px;height:8px;border:1px solid var(--border);}
+  .sim-bar-fill{height:8px;border-radius:4px;transition:width .5s;}
+  .sim-val{font-size:.8rem;font-weight:700;min-width:40px;text-align:right;}
+
+  /* Prefix calc */
+  .cost-compare{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+  .cost-card{border-radius:10px;padding:1rem 1.1rem;border:1.5px solid var(--border);background:var(--surface2);}
+  .cost-card.good{border-color:var(--green-bd);background:var(--green-bg);}
+  .cost-card.neutral{border-color:var(--red-bd);background:var(--red-bg);}
+  .cc-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px;}
+  .cc-value{font-size:1.3rem;font-weight:800;color:var(--text);}
+  .cc-sub{font-size:.75rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+
+  .breakdown-row{display:flex;justify-content:space-between;font-size:.81rem;padding:4px 0;}
+  .breakdown-row:not(:last-child){border-bottom:1px solid var(--border);}
+  .bk-lbl{color:var(--muted);}
+  .bk-val{font-weight:600;}
+
+  .verdict-box{border-radius:10px;padding:.9rem 1.1rem;font-size:.85rem;line-height:1.6;margin-top:1rem;border:1px solid;}
+  .verdict-box.good{background:var(--green-bg);border-color:var(--green-bd);color:#064e3b;}
+  .verdict-box.warn{background:var(--amber-bg);border-color:var(--amber-bd);color:#78350f;}
+  .verdict-box.bad{background:var(--red-bg);border-color:var(--red-bd);color:#7f1d1d;}
+
+  /* Pricing table */
+  .price-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:1rem;}
+  .price-table th{background:var(--surface2);padding:7px 12px;text-align:left;font-weight:600;color:var(--muted);border:1px solid var(--border);}
+  .price-table td{padding:7px 12px;border:1px solid var(--border);color:var(--text);}
+  .price-table tr:hover td{background:var(--surface2);}
+  .price-good{color:var(--green);font-weight:700;}
+  .price-bad{color:var(--red);font-weight:700;}
+
+  /* Spinner */
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-left:5px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* Slider */
+  input[type=range]{width:100%;accent-color:var(--t2);}
+  .slider-row{display:flex;align-items:center;gap:12px;}
+  .slider-val{font-size:.9rem;font-weight:700;color:var(--t2);min-width:40px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a href="/" class="home-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </a>
+
+  <div class="header">
+    <h1>Caching</h1>
+    <p>Don't pay twice for the same answer. Three types of caching — each targeting a different source of repeated cost.</p>
+    <div class="header-pills">
+      <div class="hpill t1">T1 — Exact Match: identical queries → free</div>
+      <div class="hpill t2">T2 — Semantic: similar meaning → free</div>
+      <div class="hpill t3">T3 — Prefix: repeated system prompts → 90% cheaper</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active t1" onclick="switchTab(1)">⚡ T1 — Exact Match</button>
+    <button class="tab t2"        onclick="switchTab(2)">🔍 T2 — Semantic</button>
+    <button class="tab t3"        onclick="switchTab(3)">📌 T3 — Prefix Cache</button>
+  </div>
+
+  <!-- ══════════════════════ PANEL 1 — Exact Match ══════════════════════ -->
+  <div class="panel active" id="panel1">
+    <div class="how-box">
+      <strong>How it works:</strong> Every query is hashed. If the same hash exists in the cache, the stored answer is returned instantly at zero cost. Miss → call the model → store result.
+      <div class="flow">
+        <div class="fbox">Query</div><div class="farr">→</div>
+        <div class="fbox">MD5 hash</div><div class="farr">→</div>
+        <div class="fbox">Check cache</div><div class="farr">→</div>
+        <div class="fbox">HIT: return free</div>
+        <div class="farr">/</div>
+        <div class="fbox">MISS: call model → store</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Query</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Try same query twice:</span>
+        <button class="ex-btn" onclick="setE1('What is machine learning?')">What is machine learning?</button>
+        <button class="ex-btn" onclick="setE1('What is the capital of France?')">Capital of France?</button>
+        <button class="ex-btn" onclick="setE1('Explain REST APIs in simple terms')">Explain REST APIs</button>
+        <button class="ex-btn" onclick="setE1('What is the difference between SQL and NoSQL?')">SQL vs NoSQL</button>
+      </div>
+      <textarea id="e1Input" rows="2" placeholder="Type a query and hit send. Send the exact same query again to see a cache hit..."></textarea>
+      <div class="form-row" style="margin-top:10px;">
+        <div>
+          <label>Model tier</label>
+          <select id="e1Model">
+            <option value="small">GPT-4o Mini ($0.15/1M)</option>
+            <option value="medium" selected>Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large">Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button class="btn t1" id="e1Btn" onclick="runExact()" style="flex:1;">Send →</button>
+          <button class="btn-ghost" onclick="clearExact()">Clear cache</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="result" id="e1Result">
+      <div class="status-banner" id="e1Banner">
+        <div class="status-icon" id="e1Icon"></div>
+        <div>
+          <div class="status-title" id="e1StatusTitle"></div>
+          <div class="status-sub" id="e1StatusSub"></div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="e1Latency">—</div><div class="metric-lbl">latency</div></div>
+        <div class="metric"><div class="metric-val" id="e1Tokens">—</div><div class="metric-lbl">tokens used</div></div>
+        <div class="metric"><div class="metric-val" id="e1Cost">—</div><div class="metric-lbl">cost this call</div></div>
+        <div class="metric"><div class="metric-val good" id="e1Saved">—</div><div class="metric-lbl">saved this call</div></div>
+      </div>
+      <div class="card" style="margin-bottom:.75rem;">
+        <div class="card-label">Answer</div>
+        <div class="answer-box" id="e1Answer"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="card-label" style="margin-bottom:0;">Cache contents (<span id="e1CacheSize">0</span> entries)</div>
+        </div>
+        <div id="e1EntryList"><div style="font-size:.8rem;color:var(--muted);">Cache is empty.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ PANEL 2 — Semantic ══════════════════════ -->
+  <div class="panel" id="panel2">
+    <div class="how-box">
+      <strong>How it works:</strong> Each query is encoded as a semantic vector (embedding). Incoming queries are compared against cached vectors using cosine similarity. If similarity exceeds the threshold → cache hit.
+      <div class="flow">
+        <div class="fbox">Query</div><div class="farr">→</div>
+        <div class="fbox">Embed (vector)</div><div class="farr">→</div>
+        <div class="fbox">Compare to cache</div><div class="farr">→</div>
+        <div class="fbox">Similarity ≥ threshold → HIT</div>
+        <div class="farr">/</div>
+        <div class="fbox">Below threshold → MISS → store</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Query</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Try similar phrasings:</span>
+        <button class="ex-btn" onclick="setE2('What is machine learning?')">What is machine learning?</button>
+        <button class="ex-btn" onclick="setE2('Can you explain ML to me?')">Can you explain ML?</button>
+        <button class="ex-btn" onclick="setE2('How does machine learning work?')">How does ML work?</button>
+        <button class="ex-btn" onclick="setE2('Tell me about artificial intelligence')">Tell me about AI</button>
+        <button class="ex-btn" onclick="setE2('What is the weather like today?')">Weather today? (different topic)</button>
+      </div>
+      <textarea id="e2Input" rows="2" placeholder="Try semantically similar queries — e.g. 'What is ML?' then 'Explain machine learning to me'..."></textarea>
+      <div style="margin-top:12px;">
+        <label>Similarity threshold — <strong>higher = stricter</strong> (fewer hits but more accurate)</label>
+        <div class="slider-row" style="margin-top:6px;">
+          <input type="range" id="e2Threshold" min="0.5" max="0.99" step="0.01" value="0.88" oninput="document.getElementById('e2ThreshVal').textContent=parseFloat(this.value).toFixed(2)"/>
+          <div class="slider-val" id="e2ThreshVal">0.88</div>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top:10px;">
+        <div>
+          <label>Model tier</label>
+          <select id="e2Model">
+            <option value="small">GPT-4o Mini ($0.15/1M)</option>
+            <option value="medium" selected>Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large">Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button class="btn t2" id="e2Btn" onclick="runSemantic()" style="flex:1;">Send →</button>
+          <button class="btn-ghost" onclick="clearSemantic()">Clear cache</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="result" id="e2Result">
+      <div class="status-banner" id="e2Banner">
+        <div class="status-icon" id="e2Icon"></div>
+        <div>
+          <div class="status-title" id="e2StatusTitle"></div>
+          <div class="status-sub" id="e2StatusSub"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:1rem;">
+        <div class="sim-row">
+          <span class="sim-label">Similarity score</span>
+          <div class="sim-bar-bg"><div class="sim-bar-fill" id="e2SimBar" style="width:0%;background:#6d28d9;"></div></div>
+          <span class="sim-val" id="e2SimVal">—</span>
+        </div>
+        <div class="sim-row">
+          <span class="sim-label">Threshold</span>
+          <div class="sim-bar-bg"><div class="sim-bar-fill" id="e2ThreshBar" style="background:#e2e8f0;"></div></div>
+          <span class="sim-val" id="e2ThreshValDisp">—</span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="e2Latency">—</div><div class="metric-lbl">latency</div></div>
+        <div class="metric"><div class="metric-val" id="e2Tokens">—</div><div class="metric-lbl">tokens used</div></div>
+        <div class="metric"><div class="metric-val" id="e2Cost">—</div><div class="metric-lbl">cost this call</div></div>
+        <div class="metric"><div class="metric-val good" id="e2Saved">—</div><div class="metric-lbl">saved</div></div>
+      </div>
+      <div class="card" style="margin-bottom:.75rem;">
+        <div class="card-label">Answer <span id="e2MatchedLabel" style="font-size:.72rem;color:var(--muted);font-weight:400;"></span></div>
+        <div class="answer-box" id="e2Answer"></div>
+      </div>
+      <div class="card">
+        <div class="card-label" style="margin-bottom:8px;">Semantic cache (<span id="e2CacheSize">0</span> entries)</div>
+        <div id="e2EntryList"><div style="font-size:.8rem;color:var(--muted);">Cache is empty.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ PANEL 3 — Prefix Cache ══════════════════════ -->
+  <div class="panel" id="panel3">
+    <div class="how-box">
+      <strong>How it works:</strong> Your system prompt is sent on every API call. Prefix caching lets the provider store the processed system prompt so you only pay 10% of the cost to reuse it. The key variable: how many <em>distinct</em> prompts you cache — more distinct prompts = lower reuse = diminishing returns.
+      <div class="flow">
+        <div class="fbox">System prompt (5000 tokens)</div><div class="farr">→</div>
+        <div class="fbox">First call: write cache (+25%)</div><div class="farr">→</div>
+        <div class="fbox">Every repeat: read cache (−90%)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Your system prompt</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Examples:</span>
+        <button class="ex-btn" onclick="setE3(P3_EXAMPLES[0])">LTTS BD assistant</button>
+        <button class="ex-btn" onclick="setE3(P3_EXAMPLES[1])">customer support bot</button>
+        <button class="ex-btn" onclick="setE3(P3_EXAMPLES[2])">legal document assistant</button>
+      </div>
+      <textarea id="e3Prompt" rows="6" placeholder="Paste a long system prompt here..."></textarea>
+
+      <div class="form-row-3" style="margin-top:12px;">
+        <div>
+          <label>Requests per day</label>
+          <input type="number" id="e3RPD" value="1000" min="1"/>
+        </div>
+        <div>
+          <label>Distinct system prompts cached</label>
+          <input type="number" id="e3NPrompts" value="1" min="1"/>
+        </div>
+        <div>
+          <label>Model tier</label>
+          <select id="e3Model">
+            <option value="medium">Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large" selected>Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Avg user message length (tokens)</label>
+        <div class="slider-row" style="margin-top:6px;">
+          <input type="range" id="e3UserTok" min="10" max="500" step="10" value="50" oninput="document.getElementById('e3UserTokVal').textContent=this.value+' tokens'"/>
+          <div class="slider-val" id="e3UserTokVal" style="color:var(--t3);min-width:70px;">50 tokens</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn t3" id="e3Btn" onclick="runPrefix()">Calculate savings →</button>
+      </div>
+    </div>
+
+    <div class="result" id="e3Result">
+      <!-- Pricing reference -->
+      <div class="card" style="margin-bottom:1rem;">
+        <div class="card-label">Prefix cache pricing (<span id="e3ModelName"></span>)</div>
+        <table class="price-table">
+          <tr><th>Token type</th><th>Price per 1M</th><th>vs normal</th></tr>
+          <tr><td>Normal input</td><td id="e3PriceNormal">—</td><td>baseline</td></tr>
+          <tr><td>Cache write (first call)</td><td id="e3PriceWrite">—</td><td class="price-bad">+25% more expensive</td></tr>
+          <tr><td>Cache read (repeat calls)</td><td id="e3PriceRead">—</td><td class="price-good">−90% cheaper</td></tr>
+        </table>
+      </div>
+
+      <div class="cost-compare">
+        <div class="cost-card neutral">
+          <div class="cc-label">Without prefix caching</div>
+          <div class="cc-value" id="e3CostBefore">—</div>
+          <div class="cc-sub" id="e3CostBeforeSub"></div>
+        </div>
+        <div class="cost-card good">
+          <div class="cc-label">With prefix caching</div>
+          <div class="cc-value" id="e3CostAfter">—</div>
+          <div class="cc-sub" id="e3CostAfterSub"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Cost breakdown (per day)</div>
+        <div class="breakdown-row"><span class="bk-lbl">System prompt tokens</span><span class="bk-val" id="e3SysTok">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">Cache writes per day</span><span class="bk-val" id="e3Writes">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">Cache reads per day</span><span class="bk-val" id="e3Reads">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">Write cost</span><span class="bk-val" id="e3WriteCost">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">Read cost</span><span class="bk-val" id="e3ReadCost">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">User message cost (always full price)</span><span class="bk-val" id="e3UserCost">—</span></div>
+        <div class="breakdown-row"><span class="bk-lbl">Break-even after</span><span class="bk-val" id="e3Breakeven">—</span></div>
+      </div>
+
+      <div class="verdict-box" id="e3Verdict"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════ TAB SWITCHING ══════════════ */
+function switchTab(n){
+  [1,2,3].forEach(i=>{
+    document.getElementById('panel'+i).classList.toggle('active', i===n);
+    const tab = document.querySelectorAll('.tab')[i-1];
+    tab.classList.remove('active','t1','t2','t3');
+  });
+  const tab = document.querySelectorAll('.tab')[n-1];
+  tab.classList.add('active','t'+n);
+}
+
+/* ══════════════ EXAMPLES ══════════════ */
+function setE1(t){document.getElementById('e1Input').value=t;}
+function setE2(t){document.getElementById('e2Input').value=t;}
+function setE3(t){document.getElementById('e3Prompt').value=t;}
+
+const P3_EXAMPLES = [
+`You are an AI assistant for LTTS (L&T Technology Services) Business Development team. You help BD team members with client presentations, RFQ analysis, proposal writing, and competitive intelligence. LTTS operates in automotive, industrial, medical, telecom, and hi-tech verticals. Always maintain a professional tone. Responses should be concise and actionable. When analysing RFPs or RFQs, extract: key requirements, evaluation criteria, budget signals, timeline, and incumbent risk. When writing proposals, emphasise LTTS differentiators: deep engineering expertise, global delivery model, CoE-based innovation, and proven track record. Never share client-specific confidential data outside the context provided. Escalate any requests involving pricing commitments to the sales director. For competitive analysis, focus on technical differentiation rather than price. Always structure long responses with clear headings. When in doubt about LTTS capabilities, suggest consulting the relevant practice head rather than making assumptions.`,
+
+`You are a customer support assistant for CloudBase, a SaaS platform for cloud storage and collaboration. You help users resolve issues with their accounts, billing, storage, and integrations. Always verify account ownership before discussing billing details. Refund requests must be escalated to the billing team — you cannot process refunds directly. For technical issues, collect: OS version, browser version, and steps to reproduce before escalating to engineering. Response time SLA: Starter plan 48 hours, Pro plan 24 hours, Enterprise plan 4 hours. Never access or modify user files without explicit permission. If a user reports a security concern (unauthorised access, data breach suspicion), immediately escalate to the security team and do not attempt to resolve it yourself. Keep responses friendly but efficient. Always end technical resolutions by asking if the issue is fully resolved. Log all escalations with ticket number and timestamp.`,
+
+`You are a legal document analysis assistant for enterprise legal teams. You help lawyers and paralegals review contracts, identify risk clauses, extract key terms, and summarise legal documents. Always include a disclaimer that your analysis does not constitute legal advice and that a qualified attorney should review all documents before execution. When reviewing contracts, flag: indemnification clauses, limitation of liability caps, intellectual property assignment, termination for convenience, dispute resolution jurisdiction, and automatic renewal terms. Extract and surface: effective date, parties, governing law, payment terms, notice periods, and confidentiality obligations. Never store or retain document contents beyond the current session. If asked to draft legal language, always label it as a draft for attorney review. For documents involving personal data, flag GDPR or CCPA implications. Jurisdiction matters — always note when laws vary by region.`
+];
+
+/* ══════════════ TYPE 1 — EXACT ══════════════ */
+async function runExact(){
+  const q = document.getElementById('e1Input').value.trim();
+  if(!q) return;
+  const btn = document.getElementById('e1Btn');
+  btn.disabled=true; btn.innerHTML='Checking <span class="spin"></span>';
+
+  try{
+    const res = await fetch('/api/caching/exact',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query:q, model_tier: document.getElementById('e1Model').value})
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    const isHit = d.cache_result === 'hit';
+    const banner = document.getElementById('e1Banner');
+    banner.className = 'status-banner ' + (isHit?'hit':'miss');
+    document.getElementById('e1Icon').textContent = isHit ? '⚡' : '🔍';
+    document.getElementById('e1StatusTitle').className = 'status-title ' + (isHit?'hit':'miss');
+    document.getElementById('e1StatusTitle').textContent = isHit ? 'Cache HIT — answer returned instantly' : 'Cache MISS — model called, answer stored';
+    document.getElementById('e1StatusSub').textContent = isHit
+      ? `Key: ${d.cache_key} · Hit #${d.hit_count} on this entry · 0 tokens used`
+      : `Key: ${d.cache_key} · Stored for future requests · ${d.tokens_used} tokens used`;
+
+    document.getElementById('e1Latency').textContent = d.latency_ms + 'ms';
+    document.getElementById('e1Tokens').textContent  = isHit ? '0 (free)' : d.tokens_used.toLocaleString();
+    document.getElementById('e1Cost').textContent    = isHit ? '$0.000000' : '$'+d.cost_usd.toFixed(6);
+    document.getElementById('e1Saved').textContent   = isHit ? '$'+d.saved_usd.toFixed(6) : '$0.000000';
+    document.getElementById('e1Answer').textContent  = d.answer;
+    document.getElementById('e1CacheSize').textContent = d.cache_size;
+
+    // Update entry list
+    const statsRes = await fetch('/api/caching/exact/stats');
+    const stats = await statsRes.json();
+    const list = document.getElementById('e1EntryList');
+    if(stats.entries === 0){
+      list.innerHTML = '<div style="font-size:.8rem;color:var(--muted);">Cache is empty.</div>';
+    } else {
+      list.innerHTML = stats.entries_detail.map(e=>`
+        <div class="entry-item">
+          <div class="entry-query">${e.key}</div>
+          <div class="entry-meta">
+            <span class="entry-hits">↩ ${e.hits} hits</span>
+            <span>saved $${e.saved.toFixed(6)}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    document.getElementById('e1Result').classList.add('visible');
+  }catch(e){alert('Error: '+e.message);}
+  btn.disabled=false; btn.innerHTML='Send →';
+}
+
+async function clearExact(){
+  await fetch('/api/caching/exact/clear', {method:'POST'});
+  document.getElementById('e1CacheSize').textContent = '0';
+  document.getElementById('e1EntryList').innerHTML = '<div style="font-size:.8rem;color:var(--muted);">Cache cleared.</div>';
+}
+
+/* ══════════════ TYPE 2 — SEMANTIC ══════════════ */
+async function runSemantic(){
+  const q = document.getElementById('e2Input').value.trim();
+  if(!q) return;
+  const btn = document.getElementById('e2Btn');
+  btn.disabled=true; btn.innerHTML='Embedding <span class="spin"></span>';
+
+  try{
+    const threshold = parseFloat(document.getElementById('e2Threshold').value);
+    const res = await fetch('/api/caching/semantic',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query:q, threshold, model_tier: document.getElementById('e2Model').value})
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    const isHit = d.cache_result === 'hit';
+    const banner = document.getElementById('e2Banner');
+    banner.className = 'status-banner ' + (isHit?'hit':'miss');
+    document.getElementById('e2Icon').textContent = isHit ? '🎯' : '🔍';
+    document.getElementById('e2StatusTitle').className = 'status-title ' + (isHit?'hit':'miss');
+    document.getElementById('e2StatusTitle').textContent = isHit
+      ? `Semantic HIT — similarity ${d.similarity_score} ≥ threshold ${threshold}`
+      : `Semantic MISS — similarity ${d.similarity_score} < threshold ${threshold}`;
+    document.getElementById('e2StatusSub').textContent = isHit
+      ? `Matched: "${d.matched_query}"`
+      : 'No similar query found — answer generated and stored';
+
+    // Similarity bars
+    const simPct = Math.round(d.similarity_score * 100);
+    const thrPct = Math.round(threshold * 100);
+    document.getElementById('e2SimBar').style.width = simPct + '%';
+    document.getElementById('e2SimBar').style.background = isHit ? '#059669' : '#dc2626';
+    document.getElementById('e2SimVal').textContent = d.similarity_score;
+    document.getElementById('e2SimVal').style.color = isHit ? 'var(--green)' : 'var(--red)';
+    document.getElementById('e2ThreshBar').style.width = thrPct + '%';
+    document.getElementById('e2ThreshValDisp').textContent = threshold.toFixed(2);
+
+    document.getElementById('e2Latency').textContent = d.latency_ms + 'ms';
+    document.getElementById('e2Tokens').textContent  = isHit ? '0 (free)' : d.tokens_used.toLocaleString();
+    document.getElementById('e2Cost').textContent    = isHit ? '$0.000000' : '$'+d.cost_usd.toFixed(6);
+    document.getElementById('e2Saved').textContent   = isHit ? '$'+d.saved_usd.toFixed(6) : '$0.000000';
+    document.getElementById('e2MatchedLabel').textContent = isHit ? `(from cached query: "${d.matched_query}")` : '';
+    document.getElementById('e2Answer').textContent  = d.answer;
+    document.getElementById('e2CacheSize').textContent = d.cache_size;
+
+    const entriesRes = await fetch('/api/caching/semantic/entries');
+    const entries = await entriesRes.json();
+    const list = document.getElementById('e2EntryList');
+    if(entries.entries.length === 0){
+      list.innerHTML = '<div style="font-size:.8rem;color:var(--muted);">Cache is empty.</div>';
+    } else {
+      list.innerHTML = entries.entries.map(e=>`
+        <div class="entry-item">
+          <div class="entry-query">${e.query}</div>
+          <div class="entry-meta">
+            <span class="entry-hits">↩ ${e.hits} hits</span>
+            <span>saved $${e.saved.toFixed(6)}</span>
+          </div>
+        </div>`).join('');
+    }
+
+    document.getElementById('e2Result').classList.add('visible');
+  }catch(e){alert('Error: '+e.message);}
+  btn.disabled=false; btn.innerHTML='Send →';
+}
+
+async function clearSemantic(){
+  await fetch('/api/caching/semantic/clear', {method:'POST'});
+  document.getElementById('e2CacheSize').textContent = '0';
+  document.getElementById('e2EntryList').innerHTML = '<div style="font-size:.8rem;color:var(--muted);">Cache cleared.</div>';
+}
+
+/* ══════════════ TYPE 3 — PREFIX ══════════════ */
+async function runPrefix(){
+  const prompt = document.getElementById('e3Prompt').value.trim();
+  if(!prompt){alert('Paste a system prompt first.'); return;}
+  const btn = document.getElementById('e3Btn');
+  btn.disabled=true; btn.innerHTML='Calculating <span class="spin"></span>';
+
+  try{
+    const res = await fetch('/api/caching/prefix',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        system_prompt:        prompt,
+        avg_user_msg_tokens:  parseInt(document.getElementById('e3UserTok').value),
+        requests_per_day:     parseInt(document.getElementById('e3RPD').value),
+        num_distinct_prompts: parseInt(document.getElementById('e3NPrompts').value),
+        model_tier:           document.getElementById('e3Model').value,
+      })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    document.getElementById('e3ModelName').textContent = d.model;
+    document.getElementById('e3PriceNormal').textContent = '$'+d.pricing.normal_input_per_1m+'/1M';
+    document.getElementById('e3PriceWrite').textContent  = '$'+d.pricing.cache_write_per_1m+'/1M';
+    document.getElementById('e3PriceRead').textContent   = '$'+d.pricing.cache_read_per_1m+'/1M';
+
+    document.getElementById('e3CostBefore').textContent    = '$'+d.without_cache.cost_per_month+'/mo';
+    document.getElementById('e3CostBeforeSub').textContent = `$${d.without_cache.cost_per_day}/day · $${d.without_cache.cost_per_request} per request`;
+    document.getElementById('e3CostAfter').textContent     = '$'+d.with_cache.cost_per_month+'/mo';
+    document.getElementById('e3CostAfterSub').textContent  = `$${d.with_cache.cost_per_day}/day · ${d.savings.saving_pct}% saved`;
+
+    document.getElementById('e3SysTok').textContent    = d.system_prompt_tokens.toLocaleString() + ' tokens';
+    document.getElementById('e3Writes').textContent    = d.with_cache.writes_per_day.toLocaleString() + '/day';
+    document.getElementById('e3Reads').textContent     = d.with_cache.reads_per_day.toLocaleString() + '/day';
+    document.getElementById('e3WriteCost').textContent = '$'+d.with_cache.cost_write_day+'/day';
+    document.getElementById('e3ReadCost').textContent  = '$'+d.with_cache.cost_read_day+'/day';
+    document.getElementById('e3UserCost').textContent  = '$'+d.with_cache.cost_user_day+'/day';
+    document.getElementById('e3Breakeven').textContent = d.savings.breakeven_reqs + ' requests';
+
+    const verd = document.getElementById('e3Verdict');
+    verd.textContent = d.verdict;
+    verd.className = 'verdict-box ' +
+      (d.verdict.startsWith('✅') ? 'good' : d.verdict.startsWith('⚠️') ? 'warn' : 'bad');
+
+    document.getElementById('e3Result').classList.add('visible');
+  }catch(e){alert('Error: '+e.message);}
+  btn.disabled=false; btn.innerHTML='Calculate savings →';
+}
+</script>
+</body>
+</html>

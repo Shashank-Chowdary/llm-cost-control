@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Agentic Budget Limits Demo</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#f2f5fb; --surface:#fff; --surface2:#eef1f8; --border:#dde2f0;
+    --text:#1a1d2e; --muted:#6b7280; --accent:#4f5ef7;
+    --green:#059669; --green-bg:#ecfdf5; --green-bd:#6ee7b7;
+    --red:#dc2626;   --red-bg:#fef2f2;   --red-bd:#fca5a5;
+    --amber:#d97706; --amber-bg:#fffbeb; --amber-bd:#fcd34d;
+    --blue:#1d4ed8;  --blue-bg:#eff6ff;  --blue-bd:#93c5fd;
+    --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-bd:#c4b5fd;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem;}
+  .wrap{max-width:980px;margin:0 auto;}
+
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;margin-bottom:1.5rem;transition:all .18s;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .home-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,94,247,.2);}
+
+  .header{margin-bottom:1.75rem;}
+  .header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;}
+  .header p{color:var(--muted);font-size:.88rem;margin-top:5px;line-height:1.6;max-width:640px;}
+  .header-pills{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .hpill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:20px;font-size:.72rem;border:1px solid;font-weight:500;}
+  .hpill.unconstrained{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+  .hpill.graceful{background:var(--green-bg);border-color:var(--green-bd);color:var(--green);}
+  .hpill.warn{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber);}
+  .hpill.strict{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple);}
+
+  .how-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.5rem;font-size:.82rem;color:var(--muted);line-height:1.7;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .how-box strong{color:var(--text);}
+  .flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:.77rem;}
+  .fbox{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;color:var(--text);font-weight:500;}
+  .farr{color:var(--muted);}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+  textarea,input[type=number],select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-size:.86rem;font-family:inherit;transition:border-color .15s;}
+  textarea{resize:vertical;line-height:1.6;}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,94,247,.08);}
+  textarea::placeholder{color:#9ca3af;}
+  label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:3px;font-weight:500;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+  .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px;}
+
+  .btn{border:none;border-radius:8px;padding:9px 20px;font-size:.86rem;font-weight:600;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+  .btn:disabled{opacity:.4;cursor:default;}
+  .btn.run{background:var(--accent);color:#fff;}
+  .btn:hover:not(:disabled){opacity:.88;}
+  .ex-btn{font-size:.72rem;padding:3px 10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:20px;cursor:pointer;margin:2px;}
+  .ex-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* Mode selector */
+  .mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;}
+  .mode-card{border-radius:10px;padding:.85rem;border:2px solid var(--border);background:var(--surface2);cursor:pointer;transition:all .18s;text-align:center;}
+  .mode-card:hover{border-color:var(--accent);}
+  .mode-card.selected.unconstrained{border-color:var(--red-bd);background:var(--red-bg);}
+  .mode-card.selected.graceful{border-color:var(--green-bd);background:var(--green-bg);}
+  .mode-card.selected.warn{border-color:var(--amber-bd);background:var(--amber-bg);}
+  .mode-card.selected.strict{border-color:var(--purple-bd);background:var(--purple-bg);}
+  .mode-icon{font-size:1.4rem;margin-bottom:5px;}
+  .mode-name{font-size:.8rem;font-weight:700;color:var(--text);}
+  .mode-desc{font-size:.7rem;color:var(--muted);margin-top:3px;line-height:1.4;}
+
+  /* Budget bar */
+  .budget-bar-wrap{margin:.75rem 0;}
+  .budget-bar-label{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:3px;}
+  .budget-bar-bg{background:var(--surface2);border-radius:5px;height:10px;border:1px solid var(--border);overflow:hidden;}
+  .budget-bar-fill{height:10px;border-radius:5px;transition:width .4s ease;}
+
+  /* Results */
+  .result{display:none;margin-top:1rem;}
+  .result.visible{display:block;}
+
+  /* Summary stats */
+  .summary-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;}
+  .stat{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem 1rem;text-align:center;}
+  .stat-val{font-size:1rem;font-weight:800;color:var(--text);}
+  .stat-val.good{color:var(--green);}
+  .stat-val.bad{color:var(--red);}
+  .stat-lbl{font-size:.67rem;color:var(--muted);margin-top:2px;}
+
+  /* Savings box */
+  .savings-box{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:10px;padding:1rem 1.2rem;display:flex;align-items:center;gap:12px;margin-bottom:1rem;}
+  .savings-icon{font-size:1.5rem;flex-shrink:0;}
+  .savings-text{font-size:.85rem;color:#064e3b;line-height:1.5;}
+  .savings-text strong{font-size:1rem;}
+
+  /* Steps timeline */
+  .steps-title{font-size:.82rem;font-weight:600;color:var(--text);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+  .step-item{display:flex;gap:12px;margin-bottom:8px;}
+  .step-connector{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+  .step-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;flex-shrink:0;border:2px solid;}
+  .step-dot.ok{background:var(--green-bg);border-color:var(--green-bd);color:var(--green);}
+  .step-dot.skipped{background:var(--surface2);border-color:var(--border);color:var(--muted);}
+  .step-dot.stopped{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+  .step-dot.wrap_up{background:var(--amber-bg);border-color:var(--amber-bd);color:var(--amber);}
+  .step-line{width:2px;flex:1;min-height:8px;background:var(--border);margin:2px 0;}
+  .step-content{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;margin-bottom:0;}
+  .step-content.stopped{border-color:var(--red-bd);background:var(--red-bg);}
+  .step-content.skipped{opacity:.6;}
+  .step-content.wrap_up{border-color:var(--amber-bd);background:var(--amber-bg);}
+  .step-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+  .step-name{font-size:.82rem;font-weight:600;color:var(--text);}
+  .step-meta{display:flex;gap:8px;font-size:.72rem;color:var(--muted);}
+  .step-tokens{font-weight:600;color:var(--blue);}
+  .step-cost{font-weight:600;color:var(--text);}
+  .step-budget-left{font-weight:600;}
+  .step-budget-left.ok{color:var(--green);}
+  .step-budget-left.warn{color:var(--amber);}
+  .step-budget-left.low{color:var(--red);}
+  .step-output{font-size:.79rem;color:var(--muted);line-height:1.6;max-height:80px;overflow:hidden;position:relative;}
+  .step-output.expanded{max-height:none;}
+  .step-expand{font-size:.7rem;color:var(--accent);cursor:pointer;margin-top:4px;display:inline-block;}
+
+  /* Comparison */
+  .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+  .compare-card{border-radius:10px;padding:1rem 1.1rem;border:1.5px solid;}
+  .compare-card.bad{border-color:var(--red-bd);background:var(--red-bg);}
+  .compare-card.good{border-color:var(--green-bd);background:var(--green-bg);}
+  .cc-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px;}
+  .cc-value{font-size:1.3rem;font-weight:800;color:var(--text);}
+  .cc-sub{font-size:.74rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-left:5px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a href="/" class="home-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </a>
+
+  <div class="header">
+    <h1>Agentic Budget Limits</h1>
+    <p>Agents without limits over-plan, loop, and refine forever. Set a token budget and agents plan efficiently — finishing tasks in fewer steps at a fraction of the cost.</p>
+    <div class="header-pills">
+      <div class="hpill unconstrained">No budget → runaway loops</div>
+      <div class="hpill graceful">Graceful → agent plans around budget</div>
+      <div class="hpill warn">Warn → alert at 80%, stop at 100%</div>
+      <div class="hpill strict">Strict → hard stop when exhausted</div>
+    </div>
+  </div>
+
+  <div class="how-box">
+    <strong>How it works:</strong> An agentic pipeline runs multiple LLM calls per task (plan → research → analyse → draft → refine). Without limits, agents keep adding steps. With a budget, the agent is told its token allowance at each step and plans accordingly.
+    <div class="flow">
+      <div class="fbox">Task given</div><div class="farr">→</div>
+      <div class="fbox">Agent plans steps</div><div class="farr">→</div>
+      <div class="fbox">Each step: budget shown</div><div class="farr">→</div>
+      <div class="fbox">Low budget → agent wraps up</div><div class="farr">→</div>
+      <div class="fbox">Task complete within budget</div>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="card">
+    <div class="card-label">Task</div>
+    <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+      <span style="font-size:.72rem;color:var(--muted);">Examples:</span>
+      <button class="ex-btn" onclick="setTask('Research the top 3 competitors of LTTS in the automotive engineering services space and summarise their strengths')">LTTS competitor research</button>
+      <button class="ex-btn" onclick="setTask('Analyse the pros and cons of microservices architecture vs monolithic architecture for a mid-size fintech startup')">architecture analysis</button>
+      <button class="ex-btn" onclick="setTask('Research the current state of electric vehicle adoption globally and write a brief market summary')">EV market summary</button>
+      <button class="ex-btn" onclick="setTask('Explain the key differences between RAG and fine-tuning for LLM customisation and when to use each')">RAG vs fine-tuning</button>
+    </div>
+    <textarea id="taskInput" rows="2" placeholder="Enter an agentic task..."></textarea>
+
+    <div style="margin-top:12px;margin-bottom:8px;">
+      <div class="card-label" style="margin-bottom:8px;">Budget strategy</div>
+      <div class="mode-grid">
+        <div class="mode-card unconstrained" id="mode-unconstrained" onclick="selectMode('unconstrained')">
+          <div class="mode-icon">🔓</div>
+          <div class="mode-name">No Budget</div>
+          <div class="mode-desc">Agent runs freely — sees how many steps it takes</div>
+        </div>
+        <div class="mode-card graceful selected" id="mode-graceful" onclick="selectMode('graceful')">
+          <div class="mode-icon">🎯</div>
+          <div class="mode-name">Graceful</div>
+          <div class="mode-desc">Agent told budget upfront, plans efficiently</div>
+        </div>
+        <div class="mode-card warn" id="mode-warn" onclick="selectMode('warn')">
+          <div class="mode-icon">⚠️</div>
+          <div class="mode-name">Warn</div>
+          <div class="mode-desc">Warning at 80% used, hard stop at 100%</div>
+        </div>
+        <div class="mode-card strict" id="mode-strict" onclick="selectMode('strict')">
+          <div class="mode-icon">🛑</div>
+          <div class="mode-name">Strict</div>
+          <div class="mode-desc">Hard stop the moment budget is exhausted</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row-3">
+      <div>
+        <label>Token budget — recommended 2000–5000 (min 500)</label>
+        <input type="number" id="budgetTokens" value="3000" min="500" step="500"/>
+      </div>
+      <div>
+        <label>Model tier</label>
+        <select id="modelTier">
+          <option value="small">GPT-4o Mini ($0.15/1M)</option>
+          <option value="medium" selected>Gemini 1.5 Pro ($1.25/1M)</option>
+          <option value="large">Claude Opus ($15/1M)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button class="btn run" id="runBtn" onclick="runAgent()" style="width:100%;">Run Agent →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result" id="result">
+
+    <!-- Budget bar -->
+    <div class="card" id="budgetBarCard" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="card-label" style="margin-bottom:0;">Token budget used</div>
+        <div style="font-size:.78rem;font-weight:600;" id="budgetPctLabel"></div>
+      </div>
+      <div class="budget-bar-bg">
+        <div class="budget-bar-fill" id="budgetBarFill" style="width:0%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:4px;">
+        <span id="budgetUsedLabel"></span>
+        <span id="budgetTotalLabel"></span>
+      </div>
+    </div>
+
+    <!-- Summary stats -->
+    <div class="summary-stats">
+      <div class="stat"><div class="stat-val" id="sTotalSteps">—</div><div class="stat-lbl">planned steps</div></div>
+      <div class="stat"><div class="stat-val good" id="sExecSteps">—</div><div class="stat-lbl">steps executed</div></div>
+      <div class="stat"><div class="stat-val" id="sTokens">—</div><div class="stat-lbl">tokens used</div></div>
+      <div class="stat"><div class="stat-val" id="sCost">—</div><div class="stat-lbl">total cost</div></div>
+    </div>
+
+    <!-- Savings (only when budget set) -->
+    <div class="savings-box" id="savingsBox" style="display:none;">
+      <div class="savings-icon">💰</div>
+      <div class="savings-text" id="savingsText"></div>
+    </div>
+
+    <!-- Cost comparison -->
+    <div class="compare-grid" id="compareGrid" style="display:none;">
+      <div class="compare-card bad">
+        <div class="cc-label">Without budget (estimated)</div>
+        <div class="cc-value" id="cWithout">—</div>
+        <div class="cc-sub">11 steps, agent loops freely</div>
+      </div>
+      <div class="compare-card good">
+        <div class="cc-label">With budget</div>
+        <div class="cc-value" id="cWith">—</div>
+        <div class="cc-sub" id="cWithSub"></div>
+      </div>
+    </div>
+
+    <!-- Steps timeline -->
+    <div class="card">
+      <div class="steps-title">
+        Agent execution trace
+        <span style="font-size:.72rem;color:var(--muted);font-weight:400;" id="strategyLabel"></span>
+      </div>
+      <div id="stepsContainer"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let selectedMode = 'graceful';
+
+function selectMode(mode){
+  selectedMode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('mode-'+mode).classList.add('selected');
+}
+
+function setTask(t){ document.getElementById('taskInput').value = t; }
+
+function budgetColor(pct){
+  if(pct < 60) return '#059669';
+  if(pct < 80) return '#d97706';
+  return '#dc2626';
+}
+
+function statusIcon(status){
+  if(status === 'ok')       return '✓';
+  if(status === 'skipped')  return '—';
+  if(status === 'stopped')  return '⛔';
+  if(status === 'wrap_up')  return '⚡';
+  return '?';
+}
+
+async function runAgent(){
+  const task = document.getElementById('taskInput').value.trim();
+  if(!task) return;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.innerHTML = 'Running agent <span class="spin"></span>';
+
+  const budgetTokens = selectedMode === 'unconstrained'
+    ? null
+    : parseInt(document.getElementById('budgetTokens').value);
+
+  try{
+    const res = await fetch('/api/budget/run',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        task,
+        model_tier:      document.getElementById('modelTier').value,
+        budget_tokens:   budgetTokens,
+        budget_strategy: selectedMode === 'unconstrained' ? 'graceful' : selectedMode,
+      })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    const s = d.summary;
+
+    // Budget bar
+    if(budgetTokens){
+      document.getElementById('budgetBarCard').style.display = 'block';
+      const pct = s.budget_used_pct || 0;
+      document.getElementById('budgetBarFill').style.width      = Math.min(pct,100)+'%';
+      document.getElementById('budgetBarFill').style.background = budgetColor(pct);
+      document.getElementById('budgetPctLabel').textContent     = pct+'% of budget used';
+      document.getElementById('budgetPctLabel').style.color     = budgetColor(pct);
+      document.getElementById('budgetUsedLabel').textContent    = s.total_tokens_used.toLocaleString()+' tokens used';
+      document.getElementById('budgetTotalLabel').textContent   = budgetTokens.toLocaleString()+' token budget';
+    } else {
+      document.getElementById('budgetBarCard').style.display = 'none';
+    }
+
+    // Stats
+    document.getElementById('sTotalSteps').textContent = s.total_steps;
+    document.getElementById('sExecSteps').textContent  = s.steps_executed;
+    document.getElementById('sTokens').textContent     = s.total_tokens_used.toLocaleString();
+    document.getElementById('sCost').textContent       = '$'+s.total_cost_usd.toFixed(5);
+
+    // Savings
+    if(s.saving_usd !== null && s.saving_usd > 0){
+      document.getElementById('savingsBox').style.display   = 'flex';
+      document.getElementById('compareGrid').style.display  = 'grid';
+      document.getElementById('savingsText').innerHTML =
+        `<strong>$${s.saving_usd.toFixed(5)} saved (${s.saving_pct}%)</strong> — ` +
+        `Budget-constrained agent completed task in ${s.steps_executed} steps vs estimated 11 steps unconstrained. ` +
+        `Strategy: <strong>${d.budget_strategy}</strong>.`;
+      document.getElementById('cWithout').textContent = '$'+(s.unconstrained_est_usd||0).toFixed(5);
+      document.getElementById('cWith').textContent    = '$'+s.total_cost_usd.toFixed(5);
+      document.getElementById('cWithSub').textContent = `${s.steps_executed} steps, ${s.total_tokens_used.toLocaleString()} tokens`;
+    } else {
+      document.getElementById('savingsBox').style.display  = 'none';
+      document.getElementById('compareGrid').style.display = 'none';
+    }
+
+    // Strategy label
+    const labels = {
+      unconstrained: 'No budget — agent runs freely',
+      graceful:      'Graceful — agent told budget upfront',
+      warn:          'Warn — agent warned at 80%',
+      strict:        'Strict — hard stop when exhausted',
+    };
+    document.getElementById('strategyLabel').textContent = '(' + (labels[selectedMode]||'') + ')';
+
+    // Steps timeline
+    let totalSoFar = 0;
+    document.getElementById('stepsContainer').innerHTML = d.steps.map((step, i) => {
+      totalSoFar += step.total_tokens;
+      const pct       = budgetTokens ? Math.round(totalSoFar / budgetTokens * 100) : null;
+      const remaining = budgetTokens ? budgetTokens - totalSoFar : null;
+      const remClass  = !remaining ? '' : remaining > budgetTokens * 0.4 ? 'ok' : remaining > budgetTokens * 0.2 ? 'warn' : 'low';
+      const isLast    = i === d.steps.length - 1;
+
+      return `
+        <div class="step-item">
+          <div class="step-connector">
+            <div class="step-dot ${step.status}">${statusIcon(step.status)}</div>
+            ${!isLast ? '<div class="step-line"></div>' : ''}
+          </div>
+          <div class="step-content ${step.status}">
+            <div class="step-header">
+              <span class="step-name">${step.step_name}</span>
+              <div class="step-meta">
+                ${step.total_tokens > 0 ? `<span class="step-tokens">${step.total_tokens} tokens</span>` : ''}
+                ${step.cost_usd > 0 ? `<span class="step-cost">$${step.cost_usd.toFixed(6)}</span>` : ''}
+                ${remaining !== null && step.status === 'ok' ? `<span class="step-budget-left ${remClass}">${remaining} left</span>` : ''}
+              </div>
+            </div>
+            <div class="step-output" id="stepOut${i}">${step.output.replace(/\n/g,'<br>')}</div>
+            ${step.output.length > 200 ? `<span class="step-expand" onclick="toggleExpand(${i})">Show more ▾</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('result').classList.add('visible');
+    document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
+
+  }catch(e){ alert('Error: '+e.message); }
+  btn.disabled = false;
+  btn.innerHTML = 'Run Agent →';
+}
+
+function toggleExpand(i){
+  const el  = document.getElementById('stepOut'+i);
+  const btn = el.nextElementSibling;
+  if(el.classList.toggle('expanded')){
+    btn.textContent = 'Show less ▴';
+  } else {
+    btn.textContent = 'Show more ▾';
+  }
+}
+</script>
+</body>
+</html>

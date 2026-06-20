@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prompt Compression Demo</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#f2f5fb;
+    --surface:#ffffff;
+    --surface2:#eef1f8;
+    --border:#dde2f0;
+    --text:#1a1d2e;
+    --muted:#6b7280;
+    --accent:#4f5ef7;
+    --green:#059669; --green-bg:#ecfdf5; --green-bd:#6ee7b7;
+    --amber:#d97706; --amber-bg:#fffbeb; --amber-bd:#fcd34d;
+    --red:#dc2626;   --red-bg:#fef2f2;   --red-bd:#fca5a5;
+    --blue:#1d4ed8;  --blue-bg:#eff6ff;  --blue-bd:#93c5fd;
+    --purple:#6d28d9;--purple-bg:#f5f3ff;--purple-bd:#c4b5fd;
+    --teal:#0d9488;  --teal-bg:#f0fdfa;  --teal-bd:#5eead4;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem;}
+  .wrap{max-width:960px;margin:0 auto;}
+
+    
+  .home-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;font-size:.82rem;font-weight:600;color:var(--muted);text-decoration:none;margin-bottom:1.5rem;transition:all .18s;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .home-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,94,247,.2);}
+  .home-btn svg{flex-shrink:0;}
+
+  /* ── Nav ── */
+  .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:10px;}
+  .nav-title{font-size:1.1rem;font-weight:700;color:var(--text);}
+  .nav-links{display:flex;gap:8px;}
+  .nav-link{font-size:.78rem;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);text-decoration:none;font-weight:500;transition:all .15s;}
+  .nav-link:hover{border-color:var(--accent);color:var(--accent);}
+  .nav-link.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  /* ── Header ── */
+  .header{margin-bottom:2rem;}
+  .header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;}
+  .header p{color:var(--muted);font-size:.88rem;margin-top:5px;line-height:1.6;max-width:620px;}
+  .header-pills{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .hpill{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:20px;font-size:.72rem;border:1px solid;font-weight:500;}
+  .hpill.t1{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue);}
+  .hpill.t2{background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple);}
+  .hpill.t3{background:var(--teal-bg);border-color:var(--teal-bd);color:var(--teal);}
+
+  /* ── Technique tabs ── */
+  .tabs{display:flex;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;margin-bottom:1.5rem;box-shadow:0 1px 3px rgba(0,0,0,.05);}
+  .tab{flex:1;padding:9px 0;border-radius:8px;border:none;font-size:.82rem;font-weight:600;cursor:pointer;background:transparent;color:var(--muted);transition:all .18s;text-align:center;}
+  .tab.active.t1{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd);}
+  .tab.active.t2{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-bd);}
+  .tab.active.t3{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-bd);}
+  .tab:not(.active):hover{background:var(--surface2);color:var(--text);}
+
+  /* ── Panel ── */
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* ── Cards ── */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .card-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;}
+
+  /* ── Form elements ── */
+  textarea,input,select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:.87rem;font-family:inherit;transition:border-color .15s;}
+  textarea{resize:vertical;line-height:1.6;}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,94,247,.08);}
+  textarea::placeholder,input::placeholder{color:#9ca3af;}
+  label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:4px;font-weight:500;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;}
+
+  /* ── Buttons ── */
+  .btn{border:none;border-radius:8px;padding:9px 20px;font-size:.87rem;font-weight:600;cursor:pointer;transition:opacity .15s;white-space:nowrap;}
+  .btn:disabled{opacity:.4;cursor:default;}
+  .btn.t1{background:#3b4ef0;color:#fff;}
+  .btn.t2{background:#6d28d9;color:#fff;}
+  .btn.t3{background:#0d9488;color:#fff;}
+  .btn:hover:not(:disabled){opacity:.88;}
+  .ex-btn{font-size:.72rem;padding:3px 10px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:20px;cursor:pointer;margin:2px;}
+  .ex-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ── Result sections ── */
+  .result{display:none;margin-top:1rem;}
+  .result.visible{display:block;}
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+  .rcard{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem;}
+  .rcard-title{font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+  .rcard-body{font-size:.83rem;line-height:1.7;color:var(--text);white-space:pre-wrap;max-height:220px;overflow-y:auto;}
+
+  /* ── Metrics bar ── */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;}
+  .metric{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:.75rem 1rem;text-align:center;}
+  .metric-val{font-size:1.1rem;font-weight:800;color:var(--text);}
+  .metric-lbl{font-size:.67rem;color:var(--muted);margin-top:2px;}
+  .metric-val.good{color:var(--green);}
+  .metric-val.warn{color:var(--amber);}
+
+  /* ── Savings highlight ── */
+  .savings-box{background:var(--green-bg);border:1px solid var(--green-bd);border-radius:10px;padding:1rem 1.2rem;display:flex;align-items:center;gap:12px;margin-bottom:1rem;}
+  .savings-icon{font-size:1.5rem;flex-shrink:0;}
+  .savings-text{font-size:.85rem;color:#064e3b;line-height:1.5;}
+  .savings-text strong{font-size:1.05rem;}
+
+  /* ── Token visual ── */
+  .token-bar-wrap{margin-bottom:1rem;}
+  .token-bar-label{display:flex;justify-content:space-between;font-size:.77rem;color:var(--muted);margin-bottom:4px;}
+  .token-bar-bg{background:var(--surface2);border-radius:6px;height:10px;border:1px solid var(--border);overflow:hidden;}
+  .token-bar-fill{height:10px;border-radius:6px;transition:width .6s ease;}
+  .bar-before{background:#94a3b8;}
+  .bar-after{background:var(--green);}
+
+  /* ── Conversation turns ── */
+  .turn{border-radius:8px;padding:8px 11px;margin-bottom:6px;font-size:.82rem;line-height:1.5;}
+  .turn.user{background:#eff6ff;border:1px solid #bfdbfe;border-left:3px solid #3b82f6;}
+  .turn.assistant{background:#f0fdf4;border:1px solid #bbf7d0;border-left:3px solid #22c55e;}
+  .turn.summary{background:var(--amber-bg);border:1px solid var(--amber-bd);border-left:3px solid var(--amber);}
+  .turn-role{font-size:.68rem;font-weight:700;color:var(--muted);margin-bottom:2px;text-transform:uppercase;}
+  .turn-old{opacity:.45;}
+
+  /* ── Technique explanation ── */
+  .how-it-works{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem;font-size:.82rem;color:var(--muted);line-height:1.7;}
+  .how-it-works strong{color:var(--text);}
+  .flow-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:.78rem;}
+  .flow-box{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px 9px;color:var(--text);font-weight:500;}
+  .flow-arrow{color:var(--muted);}
+
+  /* ── Spinner ── */
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-left:5px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ── Diff highlight ── */
+  .diff-section{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+    <a href="/" class="home-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </a>
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Prompt Compression</h1>
+    <p>Every token you send costs money. Compression reduces input tokens without losing the information the model needs — cutting costs 20–80% on the prompt side alone.</p>
+    <div class="header-pills">
+      <div class="hpill t1">T1 — Linguistic: rewrite prompts concisely</div>
+      <div class="hpill t2">T2 — Semantic: extract only relevant context</div>
+      <div class="hpill t3">T3 — History: summarise old conversation turns</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active t1" onclick="switchTab(1)">⚡ T1 — System Prompt</button>
+    <button class="tab t2"        onclick="switchTab(2)">📄 T2 — Document Context</button>
+    <button class="tab t3"        onclick="switchTab(3)">💬 T3 — Conversation History</button>
+  </div>
+
+  <!-- ═══ PANEL 1 — Linguistic ═══ -->
+  <div class="panel active" id="panel1">
+    <div class="how-it-works">
+      <strong>How it works:</strong> A cheap model rewrites your system prompt — removing filler phrases, redundancy, and verbose phrasing — while keeping every functional instruction intact.
+      <div class="flow-inline">
+        <div class="flow-box">Verbose system prompt</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Llama 8B rewrites</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Compact prompt</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Same behaviour, fewer tokens</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">System prompt to compress</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Examples:</span>
+        <button class="ex-btn" onclick="setT1(EXAMPLES_T1[0])">customer support</button>
+        <button class="ex-btn" onclick="setT1(EXAMPLES_T1[1])">medical assistant</button>
+        <button class="ex-btn" onclick="setT1(EXAMPLES_T1[2])">sales bot</button>
+        <button class="ex-btn" onclick="setT1(EXAMPLES_T1[3])">legal assistant</button>
+      </div>
+      <textarea id="t1Input" rows="8" placeholder="Paste a verbose system prompt here..."></textarea>
+      <div class="form-row" style="margin-top:12px;">
+        <div>
+          <label>Model that uses this prompt</label>
+          <select id="t1Model">
+            <option value="small">GPT-4o Mini ($0.15/1M)</option>
+            <option value="medium">Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large" selected>Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+        <div>
+          <label>Requests per day using this prompt</label>
+          <input type="number" id="t1RPD" value="1000" min="1"/>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn t1" id="t1Btn" onclick="runT1()">Compress Prompt →</button>
+      </div>
+    </div>
+
+    <div class="result" id="t1Result">
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="t1Before">—</div><div class="metric-lbl">tokens before</div></div>
+        <div class="metric"><div class="metric-val good" id="t1After">—</div><div class="metric-lbl">tokens after</div></div>
+        <div class="metric"><div class="metric-val good" id="t1Reduction">—</div><div class="metric-lbl">reduction</div></div>
+        <div class="metric"><div class="metric-val good" id="t1Monthly">—</div><div class="metric-lbl">monthly saving</div></div>
+      </div>
+      <div class="token-bar-wrap">
+        <div class="token-bar-label"><span>Before</span><span id="t1BarBefore">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-before" style="width:100%"></div></div>
+        <div class="token-bar-label" style="margin-top:6px;"><span>After</span><span id="t1BarAfter">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-after" id="t1AfterBar" style="width:0%"></div></div>
+      </div>
+      <div class="savings-box">
+        <div class="savings-icon">💰</div>
+        <div class="savings-text" id="t1SavingsText">—</div>
+      </div>
+      <div class="diff-section">
+        <div class="rcard">
+          <div class="rcard-title">📝 Original prompt <span style="background:#fee2e2;color:#991b1b;padding:1px 7px;border-radius:10px;font-size:.67rem;" id="t1OrigTokens"></span></div>
+          <div class="rcard-body" id="t1OrigText"></div>
+        </div>
+        <div class="rcard" style="border-color:var(--green-bd);background:var(--green-bg);">
+          <div class="rcard-title" style="color:var(--green);">✅ Compressed prompt <span style="background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:10px;font-size:.67rem;" id="t1CompTokens"></span></div>
+          <div class="rcard-body" id="t1CompText"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 2 — Semantic ═══ -->
+  <div class="panel" id="panel2">
+    <div class="how-it-works">
+      <strong>How it works:</strong> A free model reads your document and extracts <em>only</em> the sentences relevant to the question. The expensive model then answers from that extract — never sees the full document.
+      <div class="flow-inline">
+        <div class="flow-box">Full document (expensive to send)</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Llama 8B extracts relevant parts</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Claude Opus sees only extract</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Same quality answer, 70–90% less cost</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Document + question</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Examples:</span>
+        <button class="ex-btn" onclick="setT2(EXAMPLES_T2[0])">license — late payment rate</button>
+        <button class="ex-btn" onclick="setT2(EXAMPLES_T2[1])">license — refund &amp; cancel</button>
+        <button class="ex-btn" onclick="setT2(EXAMPLES_T2[2])">HR policy — travel allowance</button>
+        <button class="ex-btn" onclick="setT2(EXAMPLES_T2[3])">product manual — refund policy</button>
+      </div>
+      <label>Document (paste the full text)</label>
+      <textarea id="t2Doc" rows="8" placeholder="Paste a long document here..."></textarea>
+      <label style="margin-top:10px;">Question to answer from this document</label>
+      <input type="text" id="t2Q" placeholder="e.g. What is the refund policy for digital products?"/>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px;">
+        <div style="flex:1;">
+          <label>Answering model (expensive one)</label>
+          <select id="t2Model">
+            <option value="medium">Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large" selected>Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+        <div style="padding-top:20px;">
+          <button class="btn t2" id="t2Btn" onclick="runT2()">Extract &amp; Answer →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="result" id="t2Result">
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="t2DocTok">—</div><div class="metric-lbl">full doc tokens</div></div>
+        <div class="metric"><div class="metric-val good" id="t2ExtTok">—</div><div class="metric-lbl">extracted tokens</div></div>
+        <div class="metric"><div class="metric-val good" id="t2Reduction">—</div><div class="metric-lbl">context reduction</div></div>
+        <div class="metric"><div class="metric-val good" id="t2Saving">—</div><div class="metric-lbl">cost saving</div></div>
+      </div>
+      <div class="token-bar-wrap">
+        <div class="token-bar-label"><span>Full document sent to Opus</span><span id="t2BarBefore">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-before" style="width:100%"></div></div>
+        <div class="token-bar-label" style="margin-top:6px;"><span>Extracted context sent to Opus</span><span id="t2BarAfter">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-after" id="t2AfterBar" style="width:0%"></div></div>
+      </div>
+      <div class="savings-box">
+        <div class="savings-icon">🔍</div>
+        <div class="savings-text" id="t2SavingsText">—</div>
+      </div>
+      <div class="rcard" style="margin-bottom:1rem;">
+        <div class="rcard-title" style="color:var(--purple);">📎 What Llama 8B extracted (what Opus actually sees)</div>
+        <div class="rcard-body" id="t2Extracted"></div>
+      </div>
+      <div class="diff-section">
+        <div class="rcard">
+          <div class="rcard-title">Answer from full document</div>
+          <div class="rcard-body" id="t2FullAnswer"></div>
+        </div>
+        <div class="rcard" style="border-color:var(--purple-bd);background:var(--purple-bg);">
+          <div class="rcard-title" style="color:var(--purple);">✅ Answer from compressed context</div>
+          <div class="rcard-body" id="t2CompAnswer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PANEL 3 — Conversation History ═══ -->
+  <div class="panel" id="panel3">
+    <div class="how-it-works">
+      <strong>How it works:</strong> In long conversations, old turns are summarised into compact bullet points. Only the summary + recent turns are sent to the model — not the entire history. Every new message gets cheaper as the conversation grows.
+      <div class="flow-inline">
+        <div class="flow-box">Turn 1–10 (old)</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Llama 8B summarises</div><div class="flow-arrow">→</div>
+        <div class="flow-box">3-bullet summary</div>
+        <div class="flow-arrow">+</div>
+        <div class="flow-box">Turn 11–13 (kept verbatim)</div><div class="flow-arrow">→</div>
+        <div class="flow-box">Model sees compact context</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-label">Conversation history</div>
+      <div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+        <span style="font-size:.72rem;color:var(--muted);">Examples:</span>
+        <button class="ex-btn" onclick="setT3(EXAMPLES_T3[0])">support chat</button>
+        <button class="ex-btn" onclick="setT3(EXAMPLES_T3[1])">coding session</button>
+        <button class="ex-btn" onclick="setT3(EXAMPLES_T3[2])">research conversation</button>
+      </div>
+      <div id="t3Preview" style="margin-bottom:10px;"></div>
+      <div style="display:none;" id="t3DataStore"></div>
+      <div class="form-row">
+        <div>
+          <label>Recent turns to keep verbatim</label>
+          <select id="t3Keep">
+            <option value="2">Last 2 turns</option>
+            <option value="3" selected>Last 3 turns</option>
+            <option value="4">Last 4 turns</option>
+          </select>
+        </div>
+        <div>
+          <label>Model for next message</label>
+          <select id="t3Model">
+            <option value="small">GPT-4o Mini ($0.15/1M)</option>
+            <option value="medium" selected>Gemini 1.5 Pro ($1.25/1M)</option>
+            <option value="large">Claude Opus ($15/1M)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn t3" id="t3Btn" onclick="runT3()">Compress History →</button>
+      </div>
+    </div>
+
+    <div class="result" id="t3Result">
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="t3FullTok">—</div><div class="metric-lbl">full history tokens</div></div>
+        <div class="metric"><div class="metric-val good" id="t3CompTok">—</div><div class="metric-lbl">compressed tokens</div></div>
+        <div class="metric"><div class="metric-val good" id="t3Reduction">—</div><div class="metric-lbl">reduction</div></div>
+        <div class="metric"><div class="metric-val good" id="t3Saving">—</div><div class="metric-lbl">cost saving per msg</div></div>
+      </div>
+      <div class="token-bar-wrap">
+        <div class="token-bar-label"><span>Without compression (full history)</span><span id="t3BarBefore">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-before" style="width:100%"></div></div>
+        <div class="token-bar-label" style="margin-top:6px;"><span>With compression (summary + recent)</span><span id="t3BarAfter">—</span></div>
+        <div class="token-bar-bg"><div class="token-bar-fill bar-after" id="t3AfterBar" style="width:0%"></div></div>
+      </div>
+      <div class="savings-box">
+        <div class="savings-icon">💬</div>
+        <div class="savings-text" id="t3SavingsText">—</div>
+      </div>
+      <div class="card" style="padding:1rem;">
+        <div class="card-label">What the model sees after compression</div>
+        <div id="t3CompView"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ══════════════════════ EXAMPLE DATA ══════════════════════ */
+const EXAMPLES_T1 = [
+`You are a helpful and professional customer support assistant for TechCorp. You should always be polite, empathetic, and understanding when responding to customer queries. It is very important that you always try your best to help customers resolve their issues. Make sure you always acknowledge the customer's frustration before providing a solution. You should never be rude or dismissive to customers. Always remember to thank the customer for reaching out to us. You should always provide clear and detailed step-by-step instructions when helping customers with technical issues. Make sure you always ask if the customer needs any additional help before ending the conversation. You must never share any confidential company information with customers. Always escalate complex technical issues to the engineering team. Remember to always maintain a positive and professional tone throughout the conversation. You should always offer to follow up with customers if their issue is not immediately resolved.`,
+
+`You are a medical information assistant. You must always remind users that you are not a doctor and cannot provide medical diagnosis or treatment advice. It is absolutely critical that you always recommend users consult with a qualified healthcare professional for any medical concerns. You should always provide general health information only. Make sure you always include a disclaimer at the end of every response. You must never suggest specific medications or dosages. Always remember to be compassionate and understanding when users share health concerns. You should always recommend emergency services (911) immediately if a user mentions chest pain, difficulty breathing, or thoughts of self-harm.`,
+
+`You are a sales assistant for CloudBase SaaS platform. Your primary goal is to help potential customers understand our products and services and guide them towards making a purchase decision. You should always be enthusiastic and positive about our products. Make sure you always highlight the key benefits and features of our platform. You must never speak negatively about our competitors or their products. Always remember to ask about the customer's specific needs and pain points so you can tailor your recommendations accordingly. You should always try to understand the customer's budget and timeline before making recommendations. Make sure you always mention our free trial offer and money-back guarantee when appropriate. You must always escalate pricing negotiations and enterprise deals to the sales team. Remember to always follow up on any promises or commitments you make to customers. You should always be transparent about our pricing and avoid making promises we cannot keep.`,
+
+`You are a legal assistant AI designed to help lawyers and legal professionals with their work. You must always provide accurate and well-researched legal information. It is absolutely critical that you always remind users that your responses do not constitute legal advice and that they should always consult with a qualified attorney for specific legal matters. You should always cite relevant laws, statutes, and case precedents when providing legal information. Make sure you always maintain strict confidentiality regarding any client information shared with you. You must never provide definitive legal opinions or make judgments about the legality of specific actions. Always remember to clarify the jurisdiction when discussing laws that may vary by location. You should always present multiple perspectives when discussing controversial or complex legal issues. Make sure to always use precise and professional legal terminology in your responses.`
+];
+
+const EXAMPLES_T2 = [
+[`ACME SOFTWARE LICENSE AGREEMENT
+
+1. GRANT OF LICENSE
+This agreement grants you a non-exclusive, non-transferable license to use the software.
+
+2. RESTRICTIONS
+You may not reverse engineer, decompile, or disassemble the software. You may not rent, lease, or lend the software to third parties. You may not use the software for illegal purposes.
+
+3. PAYMENT TERMS
+Payment is due within 30 days of invoice. Late payments incur a 2% monthly interest charge. All prices are in USD and exclude applicable taxes.
+
+4. REFUND POLICY
+Refunds are available within 14 days of purchase if the software fails to perform its core functions. No refunds after 14 days. No refunds for customised enterprise licenses.
+
+5. INTELLECTUAL PROPERTY
+All intellectual property rights in the software remain with ACME Corp. This license does not transfer any ownership rights.
+
+6. TERMINATION
+This license terminates immediately upon breach of any term. Upon termination you must destroy all copies of the software.
+
+7. LIMITATION OF LIABILITY
+ACME Corp's total liability shall not exceed the amount paid for the software in the 12 months preceding the claim.
+
+8. GOVERNING LAW
+This agreement is governed by the laws of the State of California, USA.`, "What is the late payment interest rate?"],
+[`ACME SOFTWARE LICENSE AGREEMENT
+
+1. GRANT OF LICENSE
+This agreement grants you a non-exclusive, non-transferable license to use the software.
+
+2. RESTRICTIONS
+You may not reverse engineer, decompile, or disassemble the software. You may not rent, lease, or lend the software to third parties. You may not use the software for illegal purposes.
+
+3. PAYMENT TERMS
+Payment is due within 30 days of invoice. Late payments incur a 2% monthly interest charge. All prices are in USD and exclude applicable taxes.
+
+4. REFUND POLICY
+Refunds are available within 14 days of purchase if the software fails to perform its core functions. No refunds after 14 days. No refunds for customised enterprise licenses.
+
+5. INTELLECTUAL PROPERTY
+All intellectual property rights in the software remain with ACME Corp. This license does not transfer any ownership rights.
+
+6. TERMINATION
+This license terminates immediately upon breach of any term. Upon termination you must destroy all copies of the software.
+
+7. LIMITATION OF LIABILITY
+ACME Corp's total liability shall not exceed the amount paid for the software in the 12 months preceding the claim.
+
+8. GOVERNING LAW
+This agreement is governed by the laws of the State of California, USA.`, "What happens if I want to cancel and get a refund?"],
+[`GLOBALTECH HR POLICY MANUAL 2024
+
+SECTION 1 — RECRUITMENT
+All job postings must be approved by HR before publishing. Interview panels must include at least one HR representative. Reference checks are mandatory for all permanent hires. Background checks required for roles with financial or data access.
+
+SECTION 2 — ONBOARDING
+New employees must complete compliance training within 7 days. IT equipment is provided on day one. Buddy program assigns a mentor for the first 90 days. Probation period is 6 months for all new hires.
+
+SECTION 3 — WORKING HOURS
+Core hours are 10am–3pm Monday to Friday. Flexible start between 7am–10am. Maximum 48 hours per week including overtime. Overtime must be pre-approved by line manager.
+
+SECTION 4 — LEAVE ENTITLEMENTS
+Annual leave: 25 days per year. Sick leave: 10 days per year, doctor's note required after 3 consecutive days. Maternity leave: 26 weeks full pay. Paternity leave: 4 weeks full pay. Bereavement: 5 days immediate family, 2 days extended family. Study leave: up to 5 days per year for approved courses.
+
+SECTION 5 — EXPENSES
+Meals during travel: £50/day UK, £75/day international. Hotels: £150/night UK, £200/night international. Flights: economy under 5 hours, business class over 5 hours. Receipts required for all claims over £25. Submit within 30 days of expense.
+
+SECTION 6 — PERFORMANCE MANAGEMENT
+Annual reviews every December. Mid-year check-in every June. Performance improvement plans issued for Needs Development ratings. Ratings: Outstanding, Exceeds Expectations, Meets Expectations, Needs Development.
+
+SECTION 7 — DISCIPLINARY PROCEDURE
+Verbal warning then Written warning then Final written warning then Dismissal. Right to appeal within 10 working days. HR must be present at all formal disciplinary meetings.
+
+SECTION 8 — REMOTE WORK
+Up to 3 days remote per week. Must be available during core hours. Home office allowance: £500 one-time setup. International remote work requires HR and legal approval.`, "How much is the hotel allowance for international travel and what class can I fly?"],
+[`TECHCORP PRODUCT MANUAL — CloudStorage Pro v3.2
+
+1. INTRODUCTION
+CloudStorage Pro is an enterprise cloud storage solution designed for businesses of all sizes.
+
+2. SYSTEM REQUIREMENTS
+Operating System: Windows 10/11, macOS 12+, Ubuntu 20.04+. RAM: Minimum 4GB, Recommended 8GB. Storage: 500MB for application files. Internet: Broadband connection 10 Mbps minimum. Browser: Chrome 90+, Firefox 88+, Safari 14+.
+
+3. INSTALLATION
+Download the installer from our website. Run the installer as administrator. Follow the on-screen prompts. Restart your computer after installation.
+
+4. PRICING PLANS
+Starter: $9/month — 100GB storage, 5 users. Professional: $29/month — 1TB storage, 25 users. Enterprise: $99/month — Unlimited storage, unlimited users. All plans include 24/7 support and 99.9% uptime SLA.
+
+5. REFUND POLICY
+All plans come with a 30-day money-back guarantee. Refunds are processed within 5-7 business days to the original payment method. To request a refund, contact support@techcorp.com with your order number. Digital products and API access are non-refundable after the first login. Annual plans are refunded on a pro-rata basis for unused months. Refunds are not available for accounts suspended due to Terms of Service violations.
+
+6. DATA SECURITY
+All data is encrypted at rest using AES-256 encryption. Data in transit is protected by TLS 1.3. We maintain SOC 2 Type II compliance. Daily automated backups are performed at 2 AM UTC. Backup retention period is 90 days. Point-in-time recovery is available for Enterprise plans.
+
+7. SUPPORT
+Email: support@techcorp.com. Phone: 1-800-TECHCORP Mon-Fri 9AM-6PM EST. Live chat available in the dashboard. Enterprise customers get a dedicated account manager.
+
+8. TROUBLESHOOTING
+If you cannot log in, reset your password using the Forgot Password link. If files are not syncing, check your internet connection and firewall settings.`, "What is the refund policy for digital products and annual plans?"]
+];
+
+const EXAMPLES_T3 = [
+  // support chat
+  [
+    {role:"user",content:"Hi, I'm having trouble with my subscription. I was charged twice this month."},
+    {role:"assistant",content:"I'm sorry to hear that! I can see there was a duplicate charge on your account. This happened due to a payment processing error on our end on October 5th. I'll initiate a full refund for the duplicate charge of $49 right away."},
+    {role:"user",content:"How long will the refund take?"},
+    {role:"assistant",content:"The refund will be processed within 5-7 business days and will appear on your original payment method (Visa ending in 4242). You'll receive a confirmation email within the hour."},
+    {role:"user",content:"Thank you. Also, I want to upgrade to the Pro plan. What's included?"},
+    {role:"assistant",content:"Pro plan includes 1TB storage, up to 25 users, priority support, and advanced analytics. It's $29/month. Would you like to upgrade now?"},
+    {role:"user",content:"Yes please. Also can I add 2 more user seats later?"},
+    {role:"assistant",content:"Absolutely! You can add seats anytime from your account dashboard under Settings > Team. Each additional seat beyond 25 is $5/month. Shall I proceed with the Pro upgrade now?"},
+    {role:"user",content:"Yes, go ahead. One more thing — does the Pro plan support SSO?"},
+    {role:"assistant",content:"Yes! Pro plan supports SAML 2.0 SSO. You can configure it under Settings > Security > Single Sign-On. Your IT team will need your entity ID and ACS URL from our docs."}
+  ],
+  // coding session
+  [
+    {role:"user",content:"I need help building a REST API in Python. I'm using FastAPI."},
+    {role:"assistant",content:"Great choice! FastAPI is excellent for building APIs. Let's start: create main.py with a FastAPI instance, define routes with decorators like @app.get('/'), and run with uvicorn main:app --reload."},
+    {role:"user",content:"How do I add authentication?"},
+    {role:"assistant",content:"Use OAuth2 with JWT tokens. Install: pip install python-jose passlib. Create a /token endpoint that returns a JWT, then use Depends(get_current_user) on protected routes."},
+    {role:"user",content:"Yes please show me the token endpoint"},
+    {role:"assistant",content:"Here's the token endpoint: @app.post('/token') async def login(form_data: OAuth2PasswordRequestForm = Depends()): user = authenticate_user(form_data.username, form_data.password); if not user: raise HTTPException(401); token = create_access_token({'sub': user.username}); return {'access_token': token, 'token_type': 'bearer'}"},
+    {role:"user",content:"How do I store passwords securely?"},
+    {role:"assistant",content:"Use bcrypt via passlib: from passlib.context import CryptContext; pwd_context = CryptContext(schemes=['bcrypt']). Hash with pwd_context.hash(plain_password), verify with pwd_context.verify(plain, hashed). Never store plain text."},
+    {role:"user",content:"What about rate limiting to prevent abuse?"},
+    {role:"assistant",content:"Use slowapi: pip install slowapi. Add limiter = Limiter(key_func=get_remote_address), then decorate routes with @limiter.limit('5/minute'). Essential for auth endpoints."}
+  ],
+  // research conversation
+  [
+    {role:"user",content:"I'm researching the impact of sleep on cognitive performance. What does the research say?"},
+    {role:"assistant",content:"Sleep is crucial for cognitive performance. Key findings: 7-9 hours optimal for adults. Sleep deprivation impairs attention, working memory, and decision-making similarly to being legally drunk. REM sleep consolidates procedural memory, deep sleep consolidates declarative memory."},
+    {role:"user",content:"What about the effect of naps?"},
+    {role:"assistant",content:"20-minute power naps improve alertness without grogginess. 90-minute naps complete a full sleep cycle and boost creativity. NASA found 26-minute naps improved pilot performance by 34%. Avoid naps after 3pm as they disrupt nighttime sleep."},
+    {role:"user",content:"How does caffeine interact with sleep?"},
+    {role:"assistant",content:"Caffeine has a half-life of 5-7 hours. A coffee at 2pm means half the caffeine is still active at 9pm. It blocks adenosine receptors without eliminating the buildup, so you feel unrested even if you fall asleep. Cut off caffeine by noon for optimal sleep."},
+    {role:"user",content:"What about sleep and learning? I'm studying for exams."},
+    {role:"assistant",content:"Sleep is critical for learning: study, then sleep, then recall is far more effective than cramming. The hippocampus replays memories during sleep to transfer them to long-term storage. Sleeping within 12 hours of learning doubles retention. All-nighters before exams are counterproductive."},
+    {role:"user",content:"Any recommendations for improving sleep quality?"},
+    {role:"assistant",content:"Top evidence-based recommendations: keep consistent sleep/wake times even on weekends, keep bedroom below 18°C, no screens 1 hour before bed (blue light suppresses melatonin), no alcohol (it fragments sleep architecture), exercise regularly but not within 3 hours of sleep."}
+  ]
+];
+
+let currentT3Data = null;
+
+/* ══════════════════════ TAB SWITCHING ══════════════════════ */
+function switchTab(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('panel'+i).classList.toggle('active', i===n);
+    document.querySelectorAll('.tab')[i-1].classList.remove('active','t1','t2','t3');
+  });
+  const tab = document.querySelectorAll('.tab')[n-1];
+  tab.classList.add('active', 't'+n);
+}
+
+/* ══════════════════════ SETTERS ══════════════════════ */
+function setT1(text){ document.getElementById('t1Input').value=text; }
+function setT2(pair){ document.getElementById('t2Doc').value=pair[0]; document.getElementById('t2Q').value=pair[1]; }
+function setT3(history){
+  currentT3Data = history;
+  renderT3Preview(history);
+  document.getElementById('t3Result').classList.remove('visible');
+}
+
+function renderT3Preview(history){
+  const el = document.getElementById('t3Preview');
+  el.innerHTML = history.map((m,i)=>`
+    <div class="turn ${m.role}">
+      <div class="turn-role">${m.role} — turn ${Math.floor(i/2)+1}</div>
+      ${m.content}
+    </div>`).join('');
+}
+
+/* ══════════════════════ TECHNIQUE 1 ══════════════════════ */
+async function runT1(){
+  const prompt = document.getElementById('t1Input').value.trim();
+  if(!prompt){ alert('Paste a system prompt first.'); return; }
+  const btn = document.getElementById('t1Btn');
+  btn.disabled=true; btn.innerHTML='Compressing <span class="spin"></span>';
+
+  try{
+    const res  = await fetch('/api/compression/compress/linguistic', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        system_prompt: prompt,
+        target_model: document.getElementById('t1Model').value,
+        requests_per_day: parseInt(document.getElementById('t1RPD').value)||1000
+      })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    document.getElementById('t1Before').textContent     = d.original_tokens.toLocaleString();
+    document.getElementById('t1After').textContent      = d.compressed_tokens.toLocaleString();
+    document.getElementById('t1Reduction').textContent  = d.reduction_pct+'%';
+    document.getElementById('t1Monthly').textContent    = '$'+d.monthly_projection.saving_usd.toFixed(2);
+    document.getElementById('t1BarBefore').textContent  = d.original_tokens+' tokens';
+    document.getElementById('t1BarAfter').textContent   = d.compressed_tokens+' tokens';
+    document.getElementById('t1AfterBar').style.width   = (100-d.reduction_pct)+'%';
+    document.getElementById('t1OrigTokens').textContent = d.original_tokens+' tokens';
+    document.getElementById('t1CompTokens').textContent = d.compressed_tokens+' tokens';
+    document.getElementById('t1OrigText').textContent   = d.original;
+    document.getElementById('t1CompText').textContent   = d.compressed;
+    document.getElementById('t1SavingsText').innerHTML  =
+      `<strong>$${d.monthly_projection.saving_usd.toFixed(2)}/month saved</strong> — ` +
+      `${d.reduction_pct}% fewer tokens on every request to ${d.target_model}. ` +
+      `At ${d.monthly_projection.requests_per_day.toLocaleString()} requests/day: ` +
+      `$${d.cost_per_request.before_usd.toFixed(6)} → $${d.cost_per_request.after_usd.toFixed(6)} per request.`;
+
+    document.getElementById('t1Result').classList.add('visible');
+  } catch(e){ alert('Error: '+e.message); }
+  btn.disabled=false; btn.innerHTML='Compress Prompt →';
+}
+
+/* ══════════════════════ TECHNIQUE 2 ══════════════════════ */
+async function runT2(){
+  const doc = document.getElementById('t2Doc').value.trim();
+  const q   = document.getElementById('t2Q').value.trim();
+  if(!doc||!q){ alert('Paste a document and question first.'); return; }
+  const btn = document.getElementById('t2Btn');
+  btn.disabled=true; btn.innerHTML='Extracting <span class="spin"></span>';
+
+  try{
+    const res = await fetch('/api/compression/compress/semantic', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ document:doc, question:q, answer_model: document.getElementById('t2Model').value })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    document.getElementById('t2DocTok').textContent   = d.document_tokens.toLocaleString();
+    document.getElementById('t2ExtTok').textContent   = d.extracted_tokens.toLocaleString();
+    document.getElementById('t2Reduction').textContent= d.reduction_pct+'%';
+    document.getElementById('t2Saving').textContent   = d.cost.saving_pct+'%';
+    document.getElementById('t2BarBefore').textContent= d.document_tokens+' tokens';
+    document.getElementById('t2BarAfter').textContent = d.extracted_tokens+' tokens';
+    document.getElementById('t2AfterBar').style.width = (100-d.reduction_pct)+'%';
+    document.getElementById('t2Extracted').textContent= d.extracted_context;
+    document.getElementById('t2FullAnswer').textContent  = d.answer_full_doc;
+    document.getElementById('t2CompAnswer').textContent  = d.answer_compressed;
+    document.getElementById('t2SavingsText').innerHTML=
+      `<strong>${d.reduction_pct}% less context sent to ${d.answer_model}</strong> — ` +
+      `from ${d.document_tokens} tokens down to ${d.extracted_tokens} tokens. ` +
+      `Cost: $${d.cost.without_compression_usd.toFixed(6)} → $${d.cost.with_compression_usd.toFixed(6)} ` +
+      `(${d.cost.saving_pct}% saving). Extractor: ${d.extractor_model}.`;
+
+    document.getElementById('t2Result').classList.add('visible');
+  } catch(e){ alert('Error: '+e.message); }
+  btn.disabled=false; btn.innerHTML='Extract & Answer →';
+}
+
+/* ══════════════════════ TECHNIQUE 3 ══════════════════════ */
+async function runT3(){
+  if(!currentT3Data){ alert('Select an example conversation first.'); return; }
+  const btn = document.getElementById('t3Btn');
+  btn.disabled=true; btn.innerHTML='Compressing <span class="spin"></span>';
+
+  try{
+    const res = await fetch('/api/compression/compress/conversation', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        history: currentT3Data,
+        keep_recent: parseInt(document.getElementById('t3Keep').value),
+        answer_model: document.getElementById('t3Model').value
+      })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error);
+
+    document.getElementById('t3FullTok').textContent  = d.full_tokens.toLocaleString();
+    document.getElementById('t3CompTok').textContent  = d.compressed_tokens.toLocaleString();
+    document.getElementById('t3Reduction').textContent= d.reduction_pct+'%';
+    document.getElementById('t3Saving').textContent   = d.cost.saving_pct+'%';
+    document.getElementById('t3BarBefore').textContent= d.full_tokens+' tokens';
+    document.getElementById('t3BarAfter').textContent = d.compressed_tokens+' tokens';
+    document.getElementById('t3AfterBar').style.width = (100-d.reduction_pct)+'%';
+    document.getElementById('t3SavingsText').innerHTML=
+      `<strong>${d.reduction_pct}% fewer tokens on every subsequent message</strong> — ` +
+      `${d.old_turns} old turns compressed into a ${d.summary_tokens}-token summary. ` +
+      `Cost per message: $${d.cost.full_history_usd.toFixed(6)} → $${d.cost.compressed_history_usd.toFixed(6)} ` +
+      `(${d.cost.saving_pct}% saving). Savings grow as the conversation gets longer.`;
+
+    // Render what model sees
+    const view = document.getElementById('t3CompView');
+    let html = '';
+    if(d.summary){
+      html += `<div class="turn summary"><div class="turn-role">📋 Summary of ${d.old_turns} old turns (${d.summary_tokens} tokens)</div>${d.summary}</div>`;
+    }
+    d.recent_turns.forEach(m=>{
+      html += `<div class="turn ${m.role}"><div class="turn-role">${m.role} (kept verbatim)</div>${m.content}</div>`;
+    });
+    view.innerHTML = html;
+
+    document.getElementById('t3Result').classList.add('visible');
+  } catch(e){ alert('Error: '+e.message); }
+  btn.disabled=false; btn.innerHTML='Compress History →';
+}
+
+// Load first example by default for T3
+setT3(EXAMPLES_T3[0]);
+</script>
+</body>
+</html>
